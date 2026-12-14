@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>AI LAB</title>
+    <script>
+      // Apply saved look-and-feel settings before first paint (mirrors src/lib/preferences.ts).
+      (function () {
+        var p = {};
+        try {
+          p = JSON.parse(localStorage.getItem('ailab-prefs') || '{}');
+        } catch (e) {}
+        var el = document.documentElement;
+        el.dataset.accent = p.accent || 'forest';
+        el.dataset.tilt = p.tilt === false ? 'off' : 'on';
+        if (p.motion === 'reduced' || p.motion === 'full') el.dataset.motion = p.motion;
+        el.dataset.glass = p.glass === 'off' || p.glass === 'pronounced' ? p.glass : 'subtle';
+        var dark =
+          p.theme === 'dark' ||
+          (p.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        el.dataset.theme = dark ? 'dark' : 'light';
+        if (dark)
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0b0b0a');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

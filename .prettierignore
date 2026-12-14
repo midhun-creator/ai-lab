@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+dist
+apps/api/src/generated
+apps/web/src/routeTree.gen.ts
+apps/web/src/design/glass.css
+apps/web/src/design/liquid-glass.ts

@@ -1,0 +1,2207 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+/* Liquid Glass materials (glass.css, kept byte-for-byte). In the components layer, so
+ * Tailwind utilities on the same element still win. Levels: data-glass on <html>. */
+@import './glass.css' layer(components);
+
+/*
+ * AI LAB design system: theme (file 1 of 2).
+ *
+ * The single source of truth for every visual value in the website: colours, type,
+ * radius, elevation, motion and the shared animation classes. Components and pages
+ * never use raw colours or sizes; they use the Tailwind utilities generated from
+ * the @theme block below (bg-surface, text-ink-muted, rounded-card, shadow-pop …).
+ * Change a value here and every page follows.
+ *
+ * File 2 of 2 is ./system.ts: component recipes (variants) and motion timings for JS.
+ * Values come from DESIGN.md §2–4 and §7. Dark theme: token overrides under
+ * :root[data-theme='dark'] ("Dark theme" below); nothing else changes per theme.
+ */
+:root {
+  /* Surfaces and ink */
+  /* Page and the app's frame: pure white, so glass reads as glass. --shell stays the soft
+   * neutral tint used inside surfaces (wells, tracks, chips). */
+  --page: #ffffff;
+  --frame: #ffffff;
+  --shell: #f6f6f2;
+  --surface: #ffffff;
+  --surface-hover: #f3f4f0;
+  /* Paper grain for boxes (see "Surface grain" below): sparse warm cream specks, the darkest
+   * about 8% below white; sparse so the box's overall tone stays close to white. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.68  0 0 0 0 0.57  0 0 0 0 0.38  1.2 0 0 0 -0.56'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grain-size: 160px;
+  --ink: #141412;
+  --ink-muted: #5c5c59;
+  --ink-faint: #878783;
+  --primary: #161614;
+  --primary-foreground: #ffffff;
+  --primary-hover: #2c2c29;
+  --knob: #ffffff;
+  /* One step above surface (dark glass fills); the same white in light. */
+  --surface-raised: #ffffff;
+  /* Ambient light over the page (dark theme only). */
+  --ambient: none;
+  /* Glass blocks' pointer highlight (glass.css): off, light comes from above only. */
+  --block-spot: 0;
+  --block-dark-spot: 0;
+  /* Code and terminal panels: dark in both themes. */
+  --terminal: #161614;
+  --terminal-ink: #ffffff;
+  --shell-hover: #ebebe6;
+  --control-off: #d2d2cd;
+  --disabled: #d9d9d5;
+  --line-strong: #b6b6b1;
+  --line: #d4d5d0;
+  --line-soft: #e5e6e1;
+  --grid: #dcded7;
+  --card-shadow: 0 1px 2px rgb(20 30 20 / 0.05), 0 4px 14px -6px rgb(20 30 20 / 0.08);
+  --pop-shadow: 0 24px 48px -12px rgb(20 20 15 / 0.18), 0 2px 6px rgb(0 0 0 / 0.05);
+  --card-radius: 28px;
+  /* Runtime copies of two @theme values (which `@theme inline` compiles away): glass.css
+   * reads them for its solid fallbacks. */
+  --shadow-pop: var(--pop-shadow);
+  --radius-card: var(--card-radius);
+
+  /* Accent: forest by default, switched with data-accent on <html> */
+  --accent: #2e6a47;
+  --accent-soft: #d3e8d9;
+  --accent-deep: #1d3d2a;
+
+  /* Data and categories */
+  --data-sage: #74b683;
+  --data-sage-soft: #d6eadb;
+  --data-sage-deep: #2f5a3c;
+  --data-lavender: #9898d6;
+  --data-lavender-soft: #e1e0f3;
+  --data-lavender-deep: #5e5a9a;
+  --data-blue: #95bccd;
+  --data-blue-soft: #d6e7ee;
+  --data-blue-deep: #2c5b70;
+  --data-sand: #e2c47f;
+  --data-sand-soft: #f3e8cc;
+  --data-sand-deep: #9a6a1c;
+  --data-clay: #d88a74;
+  --data-clay-soft: #f5ddd5;
+  --data-clay-deep: #8a4b38;
+
+  /* Accent options, shown as swatches in Settings (the active one is --accent) */
+  --accent-forest: #2e6a47;
+  --accent-teal: #2c5b70;
+  --accent-rust: #a0522d;
+  --accent-plum: #5b3f7a;
+  --accent-charcoal: #2a2a2a;
+
+  /* The accent stage (Today's hero, the intro): accent into its deep tone. */
+  --stage-hi: var(--accent);
+  --stage-lo: var(--accent-deep);
+  /* Text on the dark intro stage */
+  --on-stage: #dfe9e1;
+
+  /* Status */
+  --danger: #c0453a;
+  --danger-soft: #f8dcd5;
+  /* Red that still reads on the grey menu glass (destructive menu icons). */
+  --danger-bright: color-mix(in oklab, var(--danger), #ff8a73 55%);
+  --warning: #9a6a1c;
+  --warning-soft: #f7e8c6;
+  --info: #5e5a9a;
+  --info-soft: #e1e0f3;
+  --success: #367549;
+  --success-soft: #d6eadb;
+  --neutral-soft: #ededea;
+  --star: #d9a33a;
+
+  /* Motion system (DESIGN.md §7). One source of truth: CSS reads these directly and
+     src/design/motion.ts reads them for scripted animation. Pick by purpose, never by feel. */
+  /* Durations */
+  --dur-micro: 140ms; /* hover, press, colour: immediate feedback */
+  --dur-quick: 200ms; /* toggles, tooltips, small pops, label swaps */
+  --dur-exit: 160ms; /* anything leaving: faster than it arrived */
+  --dur-element: 280ms; /* a component changing state */
+  --dur-toggle: var(--dur-quick);
+  /* Easing */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* arrivals: fast start, soft landing */
+  --ease-in: cubic-bezier(0.55, 0, 0.75, 0.25); /* departures and things gathering speed */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* moves between two resting places */
+  /* Spring snappy: stiffness 380, damping 30 (scripts/springs.mjs). */
+  --spring-snappy: linear(
+    0,
+    0.13,
+    0.342,
+    0.549,
+    0.717,
+    0.839,
+    0.919,
+    0.968,
+    0.994,
+    1.006,
+    1.01,
+    1.01,
+    1.008,
+    1.006,
+    1.004,
+    1.002,
+    1.001,
+    1.001,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  );
+  --dur-spring-snappy: 567ms;
+  /* Spring bouncy: stiffness 300, damping 15 (scripts/springs.mjs). */
+  --spring-bouncy: linear(
+    0,
+    0.113,
+    0.333,
+    0.589,
+    0.827,
+    1.015,
+    1.138,
+    1.198,
+    1.206,
+    1.178,
+    1.13,
+    1.077,
+    1.029,
+    0.992,
+    0.968,
+    0.958,
+    0.958,
+    0.964,
+    0.975,
+    0.986,
+    0.995,
+    1.003,
+    1.007,
+    1.009,
+    1.009,
+    1.007,
+    1.005,
+    1.003,
+    1.001,
+    0.999,
+    0.998,
+    0.998,
+    0.998,
+    0.999,
+    0.999,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  );
+  --dur-spring-bouncy: 1025ms;
+  /* Spring gentle: stiffness 190, damping 27 (scripts/springs.mjs). */
+  --spring-gentle: linear(
+    0,
+    0.067,
+    0.185,
+    0.316,
+    0.441,
+    0.551,
+    0.644,
+    0.72,
+    0.782,
+    0.831,
+    0.87,
+    0.9,
+    0.923,
+    0.941,
+    0.955,
+    0.966,
+    0.974,
+    0.98,
+    0.985,
+    0.988,
+    0.991,
+    0.993,
+    0.995,
+    0.996,
+    0.997,
+    0.998,
+    0.998,
+    0.999,
+    0.999,
+    0.999,
+    0.999,
+    1,
+    1,
+    1
+  );
+  --dur-spring-gentle: 817ms;
+  --dur-float: 7s;
+
+  /* Sidebar: icon rail ⇄ labelled panel (width springs, then labels sharpen in) */
+  --rail-collapsed: 58px;
+  --rail-expanded: 248px;
+  --rail-gap: 2rem;
+  /* Where the rail sits: the shell's top padding (page 1rem + shell 2rem), so it never jumps. */
+  --rail-top: 3rem;
+  /* Space kept under the rail when the window is shorter than it: the page's padding. */
+  --rail-bottom: 1rem;
+  --dur-rail: 380ms;
+  --dur-rail-label: 220ms;
+  --ease-rail: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* AI tutor orb: Electric Ice. The five base colours; roles are derived in `.orb` below. */
+  --orb-electric: #2855d9;
+  --orb-royal: #527bfa;
+  --orb-ice: #a4c5ff;
+  --orb-periwinkle: #dce8ff;
+  --orb-eye: #ffffff;
+  --orb-alert: color-mix(in oklab, var(--danger), #ff8a73 45%);
+  /* The tutor's chips and text: a pale ice wash with deep blue text (dark: a blue tint, ice text). */
+  --orb-soft: color-mix(in oklab, var(--orb-periwinkle), white 35%);
+  --orb-ink: color-mix(in oklab, var(--orb-electric), #0b1a55 38%);
+  --dur-orb-breathe: 4.2s;
+  --dur-orb-blink: 5.6s;
+  --dur-orb-look: 11s;
+  --dur-panel: 460ms;
+  --dur-theme: 720ms; /* light ↔ dark spread */
+  --ease-theme: cubic-bezier(0.62, 0.05, 0.25, 1); /* gathers, then sweeps and settles */
+  --ease-spring: cubic-bezier(0.32, 1.28, 0.42, 1);
+  --dur-slow: 900ms;
+  --float-distance: 10px;
+  --dur-enter: 320ms;
+  --stagger: 40ms;
+  --enter-distance: 6px;
+
+  color-scheme: light;
+}
+
+:root[data-accent='teal'] {
+  --accent: #2c5b70;
+  --accent-soft: #d8e3e8;
+  --accent-deep: #1c3a48;
+}
+:root[data-accent='rust'] {
+  --accent: #a0522d;
+  --accent-soft: #efddd3;
+  --accent-deep: #5e2f19;
+}
+:root[data-accent='plum'] {
+  --accent: #5b3f7a;
+  --accent-soft: #e3dceb;
+  --accent-deep: #35244a;
+}
+:root[data-accent='charcoal'] {
+  --accent: #2a2a2a;
+  --accent-soft: #dededc;
+  --accent-deep: #161614;
+}
+
+/* ───────────── Dark theme ─────────────
+ * Our own night version of the same app (DESIGN.md §2): data-theme="dark" on <html>, set from
+ * Settings → Theme (System / Light / Dark). Only tokens change here, so every utility, recipe
+ * and glass material follows. A warm near-black ground; surfaces are slabs a step above it;
+ * ink and the primary invert (the black button becomes a light one); pastels become deep tints
+ * and their "deep" text becomes a light tone. Glass keeps its structure: the light drops to
+ * about a quarter of its daylight strength so edges read without glare, and outer borders turn
+ * light so slabs still part from the ground. */
+:root[data-theme='dark'] {
+  --page: #0b0b0a;
+  --frame: #0b0b0a;
+  --shell: #262624;
+  --surface: #1b1b19;
+  --surface-hover: #252523;
+  --surface-raised: #2c2c29;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 0.96  0 0 0 0 0.9  0.5 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --ink: #f2f2ee;
+  --ink-muted: #a9a9a4;
+  --ink-faint: #7d7d78;
+  --primary: #f2f2ee;
+  --primary-foreground: #141412;
+  --primary-hover: #dadad4;
+  --knob: #f2f2ee;
+  --shell-hover: #30302d;
+  --control-off: #42423e;
+  --disabled: #34342f;
+  --line-strong: #4d4d48;
+  --line: #3a3a36;
+  --line-soft: #2b2b28;
+  --grid: #2e2e2b;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 14px -6px rgb(0 0 0 / 0.5);
+  --pop-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
+  /* Code and terminal panels stay dark in both themes. */
+  --terminal: #0f0f0e;
+  --terminal-ink: #ecece7;
+
+  --accent: #62b07f;
+  --accent-soft: #1e3427;
+  --accent-deep: #acdcbb;
+  /* The stage stays a deep, rich accent at night (any accent): mixed toward black. */
+  --stage-hi: color-mix(in oklab, var(--accent) 52%, black);
+  --stage-lo: color-mix(in oklab, var(--accent) 26%, black);
+
+  --data-sage-soft: #1f3125;
+  --data-sage-deep: #a9d7b4;
+  --data-lavender-soft: #26253e;
+  --data-lavender-deep: #c6c4ef;
+  --data-blue-soft: #1b2d35;
+  --data-blue-deep: #abd2e2;
+  --data-sand-soft: #3a3020;
+  --data-sand-deep: #ead08f;
+  --data-clay-soft: #3c251e;
+  --data-clay-deep: #f1bca9;
+
+  --accent-forest: #4f9a6b;
+  --accent-teal: #4d8ba5;
+  --accent-rust: #c4703f;
+  --accent-plum: #8c6bb5;
+  --accent-charcoal: #d6d6d1;
+
+  --danger: #ea7466;
+  --danger-soft: #3e201c;
+  --warning: #e3b75c;
+  --warning-soft: #3a2e17;
+  --info: #b3afee;
+  --info-soft: #26253e;
+  --success: #72c189;
+  --success-soft: #1f3125;
+  --neutral-soft: #272725;
+  --star: #e8b750;
+  --orb-soft: color-mix(in oklab, var(--orb-electric) 24%, var(--surface));
+  --orb-ink: color-mix(in oklab, var(--orb-ice), white 30%);
+
+  /* Lighting at night (elevation = lightness): the page is the lowest, darkest plane; cards
+   * sit one step up; floating glass one more. Every layer is lit from one source above:
+   * a crisp 1px lip on its top edge, a rim that catches at the top-left and fades by the
+   * sides, a body that darkens gently toward the bottom, and a soft black shadow under it.
+   * No glow, no pointer light: depth comes from these four cues only. */
+
+  /* Liquid Glass layers (glass.css reads these; the file itself is unchanged). */
+  --glass-border-outer: rgb(0 0 0 / 0.5);
+  --glass-border-inner: rgb(255 255 255 / 0.08);
+  --glass-elevation:
+    0 1px 1px rgb(0 0 0 / 0.45), 0 6px 14px -6px rgb(0 0 0 / 0.5),
+    0 18px 36px -14px rgb(0 0 0 / 0.6), 0 40px 80px -36px rgb(0 0 0 / 0.7);
+  --glass-elevation-hover:
+    0 1px 1px rgb(0 0 0 / 0.5), 0 8px 18px -6px rgb(0 0 0 / 0.55),
+    0 22px 44px -14px rgb(0 0 0 / 0.65), 0 48px 90px -36px rgb(0 0 0 / 0.75);
+  --glass-fill: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--surface-raised) 80%, transparent),
+    color-mix(in oklab, var(--surface) 74%, transparent)
+  );
+  /* Tooltips and toasts: a deeper smoke than the regular glass, light text. */
+  --glass-fill-dark: color-mix(in oklab, var(--terminal) 82%, transparent);
+  --glass-menu-fill: color-mix(in oklab, var(--surface-raised) 84%, transparent);
+  --glass-menu-ink-2: rgb(255 255 255 / 0.52);
+  --glass-menu-sep: rgb(255 255 255 / 0.08);
+  --glass-menu-hover: rgb(255 255 255 / 0.08);
+  --glass-menu-shadow:
+    0 1px 1px rgb(0 0 0 / 0.45), 0 20px 44px -14px rgb(0 0 0 / 0.75),
+    0 4px 10px -4px rgb(0 0 0 / 0.45);
+  --glass-blur: 16px;
+  --glass-sat: 150%;
+  --glass-rim-hi: rgb(255 255 255 / 0.3);
+  --glass-rim-lo: rgb(255 255 255 / 0.05);
+  --glass-rim-dark-hi: rgb(255 255 255 / 0.22);
+  --glass-rim-dark-lo: rgb(255 255 255 / 0.04);
+  --glass-glow: rgb(255 255 255 / 0.02);
+  --glass-lip: rgb(255 255 255 / 0.14);
+  --glass-edge: rgb(255 255 255 / 0.05);
+  --glass-sheen: rgb(255 255 255 / 0.05);
+  --glass-light: rgb(255 255 255 / 0.05);
+  --scrim-fill: rgb(0 0 0 / 0.5);
+  --scrim-blur: 8px;
+  --scrim-solid: rgb(0 0 0 / 0.66);
+
+  /* Glass blocks: the reference's dark slab. The body is lifted a touch at the top and settles
+   * into shade at the bottom; the outer line is black so the slab parts from the page by its
+   * own edge light, not by a grey outline. */
+  --block-body:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.045) 0%,
+      rgb(255 255 255 / 0.012) 42%,
+      rgb(0 0 0 / 0.14) 100%
+    ),
+    var(--surface);
+  --block-outer: rgb(0 0 0 / 0.55);
+  --block-inner: rgb(255 255 255 / 0.045);
+  --block-lip: rgb(255 255 255 / 0.13);
+  --block-reflect: rgb(255 255 255 / 0.03);
+  --block-catch: rgb(255 255 255 / 0.07);
+  --block-return: rgb(255 255 255 / 0.03);
+  --block-bevel: rgb(0 0 0 / 0.35);
+  --block-shade: rgb(0 0 0 / 0.4);
+  --block-rim-hi: rgb(255 255 255 / 0.28);
+  --block-rim-lo: rgb(255 255 255 / 0.045);
+  --block-rim-return: rgb(255 255 255 / 0.1);
+  --block-spot: 0;
+  --block-elevation:
+    0 1px 1px rgb(0 0 0 / 0.5), 0 10px 24px -10px rgb(0 0 0 / 0.55),
+    0 32px 64px -32px rgb(0 0 0 / 0.65);
+  --block-elevation-hover:
+    0 1px 1px rgb(0 0 0 / 0.55), 0 16px 32px -12px rgb(0 0 0 / 0.65),
+    0 44px 80px -36px rgb(0 0 0 / 0.75);
+  /* A dark block on a dark page: one step deeper than the slabs. */
+  --block-dark-body:
+    linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.2)),
+    var(--terminal);
+  /* Ambient: one broad, faint wash of light from above the page, tinted by the accent, so the
+   * night page has depth instead of flat black. */
+  --ambient: radial-gradient(
+    120% 70% at 50% -20%,
+    color-mix(in oklab, var(--accent) 9%, rgb(255 255 255 / 0.05)),
+    transparent 62%
+  );
+
+  color-scheme: dark;
+}
+/* Pronounced in the dark: a touch more see-through and a brighter edge, same structure. */
+:root[data-theme='dark'][data-glass='pronounced'] {
+  --glass-fill: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--surface-raised) 58%, transparent),
+    color-mix(in oklab, var(--surface) 52%, transparent)
+  );
+  --glass-menu-fill: color-mix(in oklab, var(--surface-raised) 70%, transparent);
+  --glass-sheen: rgb(255 255 255 / 0.12);
+  --glass-light: rgb(255 255 255 / 0.14);
+  --block-body:
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%, rgb(0 0 0 / 0.2)),
+    var(--surface);
+  --block-catch: rgb(255 255 255 / 0.1);
+  --block-rim-hi: rgb(255 255 255 / 0.38);
+  --scrim-fill: rgb(0 0 0 / 0.36);
+}
+:root[data-theme='dark'][data-accent='teal'] {
+  --accent: #6aa8c1;
+  --accent-soft: #19303a;
+  --accent-deep: #b4d8e6;
+}
+:root[data-theme='dark'][data-accent='rust'] {
+  --accent: #d6875a;
+  --accent-soft: #3b2519;
+  --accent-deep: #f2c6ab;
+}
+:root[data-theme='dark'][data-accent='plum'] {
+  --accent: #a98ccf;
+  --accent-soft: #2d233a;
+  --accent-deep: #dacaee;
+}
+:root[data-theme='dark'][data-accent='charcoal'] {
+  --accent: #d6d6d1;
+  --accent-soft: #2e2e2b;
+  --accent-deep: #f2f2ee;
+}
+/* The app's frame carries the ambient wash (none in light). */
+.bg-frame {
+  background-image: var(--ambient);
+  background-repeat: no-repeat;
+}
+/* Floating glass gets a slightly brighter top edge at night: it sits highest, nearest the light. */
+:root[data-theme='dark'] :is(.glass, .glass-menu) {
+  --_lip: rgb(255 255 255 / 0.18);
+}
+/* Light-only lighting inside glass.css, re-lit for the dark (rules, not edits to the file). */
+:root[data-theme='dark'] :is(.glass-dark, .glass-clear) {
+  /* Their solid fallback (glass Off, no backdrop-filter) is --primary, which is light at
+   * night: use the terminal tone so text stays light on dark. */
+  --_solid: var(--terminal);
+}
+:root[data-theme='dark'] .glass-dark {
+  color: var(--ink);
+}
+:root[data-theme='dark'] .glass-inlay {
+  background: color-mix(in oklab, var(--inlay, var(--surface)) 40%, transparent);
+  box-shadow:
+    inset 0 1px 2px 0 rgb(0 0 0 / 0.35),
+    inset 0 -1px 0 0 rgb(255 255 255 / 0.07);
+}
+:root[data-theme='dark'] .glass-block .glass-media::after {
+  background: linear-gradient(180deg, transparent calc(100% - 24px), rgb(255 255 255 / 0.06));
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.14),
+    inset 0 -1px 0 0 rgb(255 255 255 / 0.06);
+}
+:root[data-theme='dark'][data-glass='off'] .glass-inlay {
+  box-shadow: none;
+}
+
+/* Orb roles, derived from the Electric Ice base. Redefined on `.orb` so each state can shift them. */
+:root,
+.orb {
+  --orb-highlight: var(--orb-periwinkle);
+  --orb-light: var(--orb-royal);
+  --orb-core: var(--orb-electric);
+  --orb-deep: color-mix(in oklab, var(--orb-electric), #0b1a55 38%);
+  --orb-rim: color-mix(in oklab, var(--orb-ice), white 45%);
+  --orb-glow: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--orb-periwinkle), var(--orb-royal) 45%),
+    transparent 35%
+  );
+  --orb-glow-strength: 1;
+}
+
+@theme inline {
+  --color-orb: var(--orb-core);
+  --color-orb-deep: var(--orb-ink);
+  --color-orb-soft: var(--orb-soft);
+  --font-sans: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale (DESIGN.md §3). Replaces Tailwind's default sizes: text-xs … text-7xl. */
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-md: 14px;
+  --text-md--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 17px;
+  --text-xl--line-height: 26px;
+  --text-2xl: 18px;
+  --text-2xl--line-height: 24px;
+  --text-3xl: 20px;
+  --text-3xl--line-height: 28px;
+  --text-4xl: 28px;
+  --text-4xl--line-height: 36px;
+  --text-5xl: 32px;
+  --text-5xl--line-height: 40px;
+  --text-6xl: 34px;
+  --text-6xl--line-height: 40px;
+  --text-7xl: 40px;
+  --text-7xl--line-height: 48px;
+
+  --color-page: var(--page);
+  --color-shell: var(--shell);
+  --color-frame: var(--frame);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-raised: var(--surface-raised);
+  --color-terminal: var(--terminal);
+  --color-terminal-ink: var(--terminal-ink);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-shell-hover: var(--shell-hover);
+  --color-control-off: var(--control-off);
+  --color-disabled: var(--disabled);
+  --color-line-strong: var(--line-strong);
+  --color-on-stage: var(--on-stage);
+  --color-stage-lo: var(--stage-lo);
+  --color-knob: var(--knob);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-grid: var(--grid);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-deep: var(--accent-deep);
+
+  --color-data-sage: var(--data-sage);
+  --color-data-sage-soft: var(--data-sage-soft);
+  --color-data-sage-deep: var(--data-sage-deep);
+  --color-data-lavender: var(--data-lavender);
+  --color-data-lavender-soft: var(--data-lavender-soft);
+  --color-data-lavender-deep: var(--data-lavender-deep);
+  --color-data-blue: var(--data-blue);
+  --color-data-blue-soft: var(--data-blue-soft);
+  --color-data-blue-deep: var(--data-blue-deep);
+  --color-data-sand: var(--data-sand);
+  --color-data-sand-soft: var(--data-sand-soft);
+  --color-data-sand-deep: var(--data-sand-deep);
+  --color-data-clay: var(--data-clay);
+  --color-data-clay-soft: var(--data-clay-soft);
+  --color-data-clay-deep: var(--data-clay-deep);
+
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-star: var(--star);
+
+  /* Compatibility names used by older components */
+  --color-background: var(--shell);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-muted: var(--shell);
+  --color-muted-foreground: var(--ink-muted);
+  --color-border: var(--line-soft);
+  --color-input: var(--line);
+  --color-ring: var(--accent);
+  --color-destructive: var(--danger);
+  --color-danger-bright: var(--danger-bright);
+
+  --radius-input: 12px;
+  --radius-tile: 18px;
+  --radius-thumb: 20px;
+  --radius-popover: 24px;
+  --radius-card: var(--card-radius);
+  --radius-panel: 32px;
+  --radius-shell: 40px;
+
+  --shadow-card: var(--card-shadow);
+  --shadow-float: 0 8px 24px -8px rgb(0 0 0 / 0.1);
+  --shadow-pop: var(--pop-shadow);
+  --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.08);
+  --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.2);
+  --shadow-focus-pill: 0 0 0 3px var(--accent-soft), 0 8px 24px -8px rgb(0 0 0 / 0.1);
+
+  --ease-out: var(--ease-out);
+}
+
+@layer base {
+  * {
+    @apply border-line-soft;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply min-h-dvh bg-page font-sans text-[15px] leading-[22px] text-ink;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────── Motion (DESIGN.md §7) ───────────── */
+
+/* Opacity and transform only: both stay on the compositor. (A blur filter here repainted
+ * every card on every frame of a page change and dropped frames.) */
+/* Named rise-in, not enter: tw-animate-css defines its own `enter`, which would win. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--enter-x, 0), var(--enter-distance), 0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+/* A page's direct children build in one after another, top-left to bottom-right. */
+.stagger > *,
+.stagger-inner > * {
+  animation: rise-in var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+.stagger > :nth-child(1) {
+  --i: 0;
+}
+.stagger > :nth-child(2) {
+  --i: 1;
+}
+.stagger > :nth-child(3) {
+  --i: 2;
+}
+.stagger > :nth-child(4) {
+  --i: 3;
+}
+.stagger > :nth-child(5) {
+  --i: 4;
+}
+.stagger > :nth-child(6) {
+  --i: 5;
+}
+.stagger > :nth-child(n + 7) {
+  --i: 6;
+}
+.stagger-inner > :nth-child(1) {
+  --i: 2;
+}
+.stagger-inner > :nth-child(2) {
+  --i: 3;
+}
+.stagger-inner > :nth-child(3) {
+  --i: 4;
+}
+.stagger-inner > :nth-child(4) {
+  --i: 5;
+}
+.stagger-inner > :nth-child(5) {
+  --i: 6;
+}
+.stagger-inner > :nth-child(n + 6) {
+  --i: 7;
+}
+
+.animate-enter {
+  animation: rise-in var(--dur-enter) var(--ease-out) both;
+}
+
+/* Loading placeholders (components/ui/skeleton.tsx) stay invisible for the first moment, so
+ * a page whose data arrives quickly builds in once, with its content, instead of building in
+ * as grey shells and then again as content. Then they fade in and pulse. */
+.skeleton,
+.stagger > .skeleton,
+.stagger-inner > .skeleton {
+  animation:
+    skeleton-in var(--dur-quick) var(--ease-out) 180ms both,
+    skeleton-pulse 2s var(--ease-in-out) 380ms infinite;
+}
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+.animate-pop-in {
+  animation: pop-in var(--dur-quick) var(--ease-out) both;
+}
+/* ───── Liquid Glass motion ─────
+ * One motion for every glass layer, so menus, popovers, tooltips, search results, dialogs and
+ * scrims all move alike. A layer grows out of its trigger (Radix's transform origin), from a
+ * little smaller and nudged towards the trigger, on the snappy spring, so it settles with a
+ * soft overshoot like a drop finding its shape; its contents follow a beat later. Leaving is
+ * quicker, eases in, and folds back the way it came. Transform and opacity only, so the
+ * glass and its lens stay on the compositor. */
+.liquid-pop {
+  --pop-x: 0px;
+  --pop-y: -6px;
+  transform-origin: var(--radix-popper-transform-origin, top center);
+}
+.liquid-pop[data-side='top'] {
+  --pop-y: 6px;
+}
+.liquid-pop[data-side='left'] {
+  --pop-x: 6px;
+  --pop-y: 0px;
+}
+.liquid-pop[data-side='right'] {
+  --pop-x: -6px;
+  --pop-y: 0px;
+}
+.liquid-pop:not([data-state='closed']) {
+  animation: liquid-in var(--dur-spring-snappy) var(--spring-snappy) both;
+}
+.liquid-pop:not([data-state='closed']) > :not(.sliding-indicator) {
+  animation: liquid-content-in var(--dur-element) var(--ease-out) 60ms both;
+}
+.liquid-pop[data-state='closed'] {
+  animation: liquid-out var(--dur-exit) var(--ease-in) both;
+}
+/* Dialogs rise from just below the centre instead of a trigger. */
+.liquid-dialog {
+  --pop-x: 0px;
+  --pop-y: 12px;
+  transform-origin: center;
+}
+.liquid-dialog[data-state='open'] {
+  animation: liquid-in var(--dur-spring-snappy) var(--spring-snappy) both;
+}
+.liquid-dialog[data-state='open'] > * {
+  animation: liquid-content-in var(--dur-element) var(--ease-out) 80ms both;
+}
+.liquid-dialog[data-state='closed'] {
+  animation: liquid-out var(--dur-exit) var(--ease-in) both;
+}
+/* The frosted scrim under a dialog or sheet fades with it. */
+.liquid-scrim[data-state='open'] {
+  animation: liquid-fade-in var(--dur-element) var(--ease-out) both;
+}
+.liquid-scrim[data-state='closed'] {
+  animation: liquid-fade-out var(--dur-exit) var(--ease-in) both;
+}
+@keyframes liquid-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--pop-x), var(--pop-y), 0) scale(0.92);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes liquid-content-in {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--pop-x) * 0.6), calc(var(--pop-y) * 0.6), 0);
+  }
+}
+@keyframes liquid-out {
+  to {
+    opacity: 0;
+    transform: translate3d(calc(var(--pop-x) * 0.6), calc(var(--pop-y) * 0.6), 0) scale(0.95);
+  }
+}
+@keyframes liquid-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes liquid-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* Toasts glide and restack on the same spring (Sonner's own easing is a plain 0.4s ease). */
+[data-sonner-toaster] [data-sonner-toast][data-styled='false'] {
+  transition:
+    transform var(--dur-spring-snappy) var(--spring-snappy),
+    opacity var(--dur-element) var(--ease-out),
+    height var(--dur-element) var(--ease-out);
+}
+
+/* Leaving is quicker than arriving, and accelerates away. */
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.animate-pop-out {
+  animation: pop-out var(--dur-exit) var(--ease-in) both;
+}
+
+/* One-time-code boxes (components/auth/otp-input.tsx). A blinking caret in the box being typed;
+   digits pop in. While the code is checked the boxes fold into a grid (scripted) and a light
+   beam runs round each border; a verified code collapses into a check with a burst. */
+@keyframes otp-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.otp-caret {
+  width: 2px;
+  height: 1.75rem;
+  border-radius: 1px;
+  background: var(--ink);
+  animation: otp-caret 1s steps(1) infinite;
+}
+@keyframes otp-digit-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+    translate: 0 6px;
+  }
+}
+.otp-digit {
+  animation: otp-digit-in var(--dur-spring-bouncy) var(--spring-bouncy) both;
+}
+/* The beam: a conic gradient turning inside a border-shaped mask. Only `rotate` animates. */
+.otp-beam {
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 2px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  transition: opacity var(--dur-element) var(--ease-out);
+}
+.otp-beam::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 62%,
+    color-mix(in oklab, var(--accent), transparent 40%) 80%,
+    var(--accent) 92%,
+    transparent 100%
+  );
+  animation: spin-slow 1.6s linear infinite;
+  animation-delay: calc(var(--i, 0) * -0.27s);
+  animation-play-state: paused;
+}
+[data-otp-beam='on'] .otp-beam {
+  opacity: 1;
+}
+[data-otp-beam='on'] .otp-beam::before {
+  animation-play-state: running;
+}
+.otp-wire {
+  position: absolute;
+  border-radius: 1px;
+  background: var(--line-strong);
+  scale: 0;
+  pointer-events: none;
+}
+.otp-particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--success);
+  pointer-events: none;
+}
+
+@keyframes shake {
+  20% {
+    translate: -6px 0;
+  }
+  40% {
+    translate: 5px 0;
+  }
+  60% {
+    translate: -3px 0;
+  }
+  80% {
+    translate: 2px 0;
+  }
+}
+.animate-shake {
+  animation: shake var(--dur-enter) var(--ease-out);
+}
+
+/* Sign-in feedback (components/auth/password-motion.ts): copies of the password's dots. */
+.motion-dot,
+.motion-seal {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+}
+.motion-dot {
+  background: var(--ink);
+}
+.motion-seal {
+  display: grid;
+  place-items: center;
+  background: var(--success);
+  color: var(--surface);
+}
+.motion-seal svg {
+  width: 70%;
+  height: 70%;
+}
+
+/* A label or title that changes (Sign in → Signing in → Welcome back) rises into place. */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    translate: 0 0.4em;
+  }
+}
+.animate-swap {
+  display: inline-block;
+  animation: swap-in var(--dur-quick) var(--ease-out) both;
+}
+
+/* The Verified step's seal, once per experiment (lab-stages.tsx): the badge lands like a
+ * stamp and a soft ring spreads from it. Under 900ms; reduced motion clamps it. */
+@keyframes seal-in {
+  0% {
+    opacity: 0;
+    transform: scale(1.5) rotate(-12deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.94) rotate(2deg);
+  }
+}
+@keyframes seal-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.animate-seal {
+  animation: seal-in var(--dur-spring-snappy) var(--ease-out) 240ms both;
+}
+.animate-seal-ring {
+  animation: seal-ring var(--dur-slow) var(--ease-out) 420ms both;
+}
+
+/* PDF upload (components/files/pdf-upload-flow.tsx): the file rides a liquid channel into the
+ * submission tray. Position and fill follow the real upload from script; these only add life:
+ * highlights flow along the filled part, the file bobs while it travels, the tray breathes
+ * while the server checks the work. Reduced motion stops all three (the global rule below). */
+@keyframes pdf-flow {
+  to {
+    stroke-dashoffset: -0.12;
+  }
+}
+.animate-pdf-flow {
+  animation: pdf-flow 1.4s linear infinite;
+}
+@keyframes pdf-bob {
+  50% {
+    translate: 0 -2.5px;
+    rotate: -3deg;
+  }
+}
+.animate-pdf-bob {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pdf-bob 1.6s var(--ease-in-out) infinite;
+}
+@keyframes pdf-breathe {
+  50% {
+    scale: 1.08;
+    opacity: 0.35;
+  }
+}
+.animate-pdf-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pdf-breathe 1.8s var(--ease-in-out) infinite;
+}
+/* The file arrives in the upload area: slides in from the left and settles. */
+@keyframes pdf-arrive {
+  from {
+    opacity: 0;
+    translate: -28px 6px;
+    rotate: -10deg;
+  }
+}
+.animate-pdf-arrive {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pdf-arrive var(--dur-spring-bouncy) var(--spring-bouncy) both;
+}
+.svg-pop-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop-in var(--dur-spring-snappy) var(--spring-snappy) both;
+}
+.svg-shake {
+  transform-box: fill-box;
+  animation: shake var(--dur-enter) var(--ease-out);
+}
+
+/* The bell swings when a new notification arrives (header-actions.tsx). */
+@keyframes bell-swing {
+  15% {
+    rotate: 14deg;
+  }
+  35% {
+    rotate: -10deg;
+  }
+  55% {
+    rotate: 6deg;
+  }
+  75% {
+    rotate: -3deg;
+  }
+}
+.animate-bell-swing {
+  transform-origin: 50% 2px;
+  animation: bell-swing var(--dur-slow) var(--ease-out);
+}
+
+/* ───────────── Pointer effects (design/pointer-effects.ts) ─────────────
+ * Mouse and trackpad only; off on touch and under reduced motion. */
+/* Dock magnification (design/dock.ts). The swell is the hover: the dock's own grey hover
+ * circles step aside (open or expanded items keep their fill), and while the pointer is on
+ * the dock the icons away from it ease slightly toward muted ink. At rest both vars are
+ * unset, so every icon is exactly its normal colour. */
+[data-dock] [data-dock-item]:not([aria-expanded='true']):hover {
+  background-color: transparent;
+}
+[data-dock-item]:not([data-status='active'], [aria-expanded='true']) {
+  color: color-mix(
+    in oklab,
+    var(--ink-muted) calc((var(--dock-m, 0) - var(--dock-f, 0)) * 70%),
+    var(--ink)
+  );
+}
+[data-dock-icon] {
+  transform-origin: center;
+}
+/* No light follows the pointer: surfaces are lit from above only (DESIGN.md §4). */
+/* The main action leans towards the pointer and springs back when it leaves. */
+[data-magnetic] {
+  display: inline-flex;
+  translate: var(--magnet-x, 0) var(--magnet-y, 0);
+  transition: translate var(--dur-spring-snappy) var(--spring-snappy);
+}
+
+/* Tilted cards: a playful turn that straightens when you reach for them. */
+:root[data-tilt='on'] [data-tilt] {
+  transition:
+    rotate var(--dur-element) var(--ease-out),
+    translate var(--dur-element) var(--ease-out);
+}
+:root[data-tilt='on'] [data-tilt='left'] {
+  rotate: -0.6deg;
+}
+:root[data-tilt='on'] [data-tilt='right'] {
+  rotate: 0.7deg;
+}
+:root[data-tilt='on'] [data-tilt]:hover,
+:root[data-tilt='on'] [data-tilt]:focus-within {
+  rotate: 0deg;
+  translate: 0 -2px;
+}
+
+/* Bars and fills grow from the left when they first appear. */
+@keyframes grow {
+  from {
+    scale: 0 1;
+  }
+}
+.animate-grow {
+  animation: grow var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--stagger) * 4);
+}
+/* Columns grow up from the baseline. */
+@keyframes grow-up {
+  from {
+    scale: 1 0;
+  }
+}
+.animate-grow-up {
+  animation: grow-up var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--stagger) * 4);
+}
+
+/* Green stage (intro, sign-in, hero cards): the accent, lit from the top left. */
+.stage-bg {
+  background:
+    radial-gradient(
+      80% 70% at 18% 12%,
+      color-mix(in oklab, var(--stage-hi), white 5%),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 60% at 82% 30%,
+      color-mix(in oklab, var(--stage-hi), white 2%),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 50% at 90% 100%,
+      color-mix(in oklab, var(--stage-lo), black 10%),
+      transparent 70%
+    ),
+    linear-gradient(150deg, var(--stage-hi), var(--stage-lo));
+}
+
+/*
+ * Sidebar. The rail column eases between --rail-collapsed and --rail-expanded and the
+ * page narrows with it. Icons never move; labels fade in from a slight blur after the
+ * width has mostly opened, one row after another, and leave quickly on collapse.
+ */
+@media (min-width: 64rem) {
+  /*
+   * Smart sticky. The rail always keeps its full size (nothing shrinks, nothing scrolls
+   * inside). If it fits the window it stays exactly where it starts. If the window is
+   * shorter, it scrolls with the page only until its bottom is in view and then holds,
+   * so nothing is ever cut off. --rail-h is the rail's measured height (AppShell, via a
+   * ResizeObserver: no scroll listeners, no re-renders). The column spans the whole
+   * shell (.app-grid fills it), so the end of the column never pushes the rail up.
+   */
+  /*
+   * The rail's column runs through the shell's bottom padding (2.5rem), so the column
+   * ends exactly where the rail holds and the end of the page never nudges it.
+   */
+  .rail-column {
+    margin-bottom: -2.5rem;
+  }
+  .rail-sticky {
+    position: sticky;
+    top: min(var(--rail-top), calc(100dvh - var(--rail-h, 0px) - var(--rail-bottom)));
+  }
+  .app-grid {
+    display: grid;
+    grid-template-columns: var(--rail-collapsed) minmax(0, 1fr);
+    column-gap: var(--rail-gap);
+    transition: grid-template-columns var(--dur-rail) var(--ease-rail);
+  }
+  .app-grid[data-rail='expanded'] {
+    grid-template-columns: var(--rail-expanded) minmax(0, 1fr);
+  }
+}
+/* Labels are clipped while the panel widens; nothing scrolls. */
+.rail-scroll {
+  overflow-x: clip;
+}
+.rail-label {
+  opacity: 0;
+  filter: blur(4px);
+  translate: -6px 0;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    opacity 110ms var(--ease-out),
+    filter 110ms var(--ease-out),
+    translate 110ms var(--ease-out);
+}
+[data-rail='expanded'] .rail-label {
+  opacity: 1;
+  /* none, not blur(0): a zero blur still keeps the text on its own soft-edged layer. */
+  filter: none;
+  translate: 0 0;
+  pointer-events: auto;
+  transition-duration: var(--dur-rail-label);
+  transition-delay: calc(80ms + var(--i, 0) * 8ms);
+}
+/*
+ * Fixed sizes, as in the original rail: 44px rows, 8px apart. In the panel the rows
+ * close up to 2px and the group headings take that room instead, so both forms are
+ * almost exactly the same height and the icons barely move when it opens.
+ */
+:root {
+  --rail-row: 2.75rem;
+  --rail-row-gap: 0.5rem;
+  --rail-heading: 1.5rem;
+}
+[data-rail='expanded'] {
+  --rail-row-gap: 2px;
+}
+.rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rail-row-gap);
+  transition: gap var(--dur-rail) var(--ease-rail);
+}
+.rail-row {
+  height: var(--rail-row);
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-element) var(--ease-out);
+}
+
+/* Header search (components/shell/command-palette.tsx). At rest only its black button shows,
+ * in a white circle; open, the pill grows to the left and the text fades in once there is room
+ * for it. Closing reverses it faster: text out first, then the pill folds. */
+.search-pill {
+  /* On phones the list hangs from the whole header row (header-actions), not the narrow pill. */
+  position: static;
+  width: 4rem;
+  transition: width var(--dur-element) var(--ease-in-out);
+}
+.search-pill[data-state='open'] {
+  width: 100%;
+  transition: width var(--dur-panel) var(--ease-out);
+}
+/* The results list takes its final width at once, so it doesn't re-wrap while the pill grows. */
+@media (width >= 48rem) {
+  .search-pill[data-state='open'],
+  .search-pill-list {
+    width: 340px;
+  }
+  .search-pill {
+    position: relative;
+  }
+  .search-pill-list {
+    left: auto;
+  }
+}
+@media (width >= 80rem) {
+  .search-pill[data-state='open'],
+  .search-pill-list {
+    width: 420px;
+  }
+}
+.search-pill-input {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+.search-pill[data-state='open'] .search-pill-input {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--dur-quick) var(--ease-out) 120ms;
+}
+
+/* Surface grain: every box on the white surface (cards, popovers, panels, the rail, round
+ * buttons) carries a faint cream paper grain over its colour. One tiny tile, drawn once and
+ * repeated, so it costs nothing while scrolling. Form fields stay plain white for legibility. */
+.bg-surface:not(input, textarea, select),
+[class*='bg-surface/']:not(input, textarea, select) {
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+}
+
+/* Liquid Glass, solid states (glass off, `.solid`, Reduce transparency): the white surfaces
+ * keep today's paper grain, and inlays drop their inner shadow, so Off looks exactly as before. */
+:is([data-glass='off'] *, .solid):is(.glass, .glass-menu, .glass-block) {
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+}
+[data-glass='off'] .glass-inlay {
+  box-shadow: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-force-glass]) :is(.glass, .glass-menu) {
+    background-image: var(--grain);
+    background-size: var(--grain-size);
+  }
+}
+
+/* Toasts stacked behind the front one show only their glass, as Sonner does for its own. */
+[data-sonner-toast][data-expanded='false'][data-front='false'] .toast-glass > * {
+  opacity: 0;
+}
+.toast-glass > * {
+  transition: opacity 0.4s;
+}
+
+/* Row glide (design/glide.ts): one highlight per list glides between hoverable rows. It is
+ * added as the list's first child, so it opts out of the list's spacing, dividers and
+ * build-in animations. Position and size ride the gel spring; only the fade is CSS. */
+.glide-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 18px;
+  background: var(--surface-hover);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  animation: none !important;
+  transition: opacity var(--dur-quick) var(--ease-out);
+}
+[data-glide-scope='static'] {
+  position: relative;
+}
+
+/* The current item's highlight in navs and segmented controls (components/ui/
+ * sliding-indicator.tsx): one shape that glides between items on the snappy spring. The
+ * item's text changes colour over the same stretch, so label and highlight arrive together. */
+.sliding-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  /* Position and size ride a JS gel spring (sliding-indicator.tsx); only the fade is CSS. */
+  transition: opacity var(--dur-quick) var(--ease-out);
+}
+/* Settings sits after a gap, as in the original rail; a line appears in the panel. */
+.rail-meta {
+  margin-top: calc(var(--rail-row-gap) + 0.25rem);
+  padding-top: calc(var(--rail-row-gap) + 0.25rem);
+}
+/* Group headings: no space in the rail (icons evenly spaced), room for a label in the panel. */
+.rail-heading {
+  overflow: hidden;
+  height: 0;
+  margin-bottom: calc(var(--rail-row-gap) * -1);
+  transition:
+    height var(--dur-rail) var(--ease-rail),
+    margin var(--dur-rail) var(--ease-rail);
+}
+[data-rail='expanded'] .rail-heading {
+  height: var(--rail-heading);
+  margin-bottom: 0;
+}
+/* Shown only while collapsed: badge dots. */
+.rail-collapsed-only {
+  transition: opacity 160ms var(--ease-out);
+}
+[data-rail='expanded'] .rail-collapsed-only {
+  opacity: 0;
+  transition-duration: 90ms;
+}
+/*
+ * Expand/collapse handle: a grip on the rail's outer edge. Faint at rest, darker while
+ * the sidebar is hovered; on its own hover the two halves bend into a chevron that
+ * points the way the sidebar will move, over a soft track. Clicking flips it.
+ */
+.rail-handle {
+  position: absolute;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  left: 100%;
+  z-index: 10;
+  display: grid;
+  width: 1.25rem;
+  margin-left: 0.25rem;
+  place-items: center;
+  border-radius: 999px;
+  cursor: e-resize;
+  outline: none;
+}
+.rail-handle[data-dir='close'] {
+  cursor: w-resize;
+}
+.rail-handle::before {
+  content: '';
+  position: absolute;
+  inset-block: calc(50% - 2rem);
+  inset-inline: 0;
+  border-radius: 999px;
+  background: var(--shell-hover);
+  opacity: 0;
+  scale: 0.6 0.8;
+  transition:
+    opacity var(--dur-element) var(--ease-out),
+    scale var(--dur-element) var(--ease-spring);
+}
+.rail-grip {
+  position: relative;
+  width: 4px;
+  height: 2.75rem;
+  transition: scale var(--dur-micro) var(--ease-out);
+}
+.rail-grip::before,
+.rail-grip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 4px;
+  height: calc(50% + 2px);
+  border-radius: 999px;
+  background: var(--line);
+  transition:
+    rotate var(--dur-element) var(--ease-spring),
+    background-color var(--dur-micro) var(--ease-out);
+}
+.rail-grip::before {
+  top: 0;
+  transform-origin: 50% calc(100% - 2px);
+}
+.rail-grip::after {
+  bottom: 0;
+  transform-origin: 50% 2px;
+}
+#app-sidebar:hover .rail-grip::before,
+#app-sidebar:hover .rail-grip::after {
+  background: var(--ink-faint);
+}
+.rail-handle:hover::before,
+.rail-handle:focus-visible::before {
+  opacity: 1;
+  scale: 1;
+}
+.rail-handle:hover .rail-grip::before,
+.rail-handle:hover .rail-grip::after,
+.rail-handle:focus-visible .rail-grip::before,
+.rail-handle:focus-visible .rail-grip::after {
+  background: var(--ink);
+}
+.rail-handle[data-dir='open']:is(:hover, :focus-visible) .rail-grip::before,
+.rail-handle[data-dir='close']:is(:hover, :focus-visible) .rail-grip::after {
+  rotate: -20deg;
+}
+.rail-handle[data-dir='open']:is(:hover, :focus-visible) .rail-grip::after,
+.rail-handle[data-dir='close']:is(:hover, :focus-visible) .rail-grip::before {
+  rotate: 20deg;
+}
+.rail-handle:active .rail-grip {
+  scale: 0.88;
+}
+.rail-handle:focus-visible::before {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Phone and tablet: the same sidebar slides in from the left as a drawer. */
+@keyframes nav-drawer-in {
+  from {
+    translate: calc(-100% - 1rem) 0;
+  }
+}
+@keyframes nav-drawer-out {
+  to {
+    translate: calc(-100% - 1rem) 0;
+  }
+}
+@keyframes rail-label-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    translate: -6px 0;
+  }
+}
+.nav-drawer[data-state='open'] {
+  animation: nav-drawer-in var(--dur-rail) var(--ease-rail);
+}
+.nav-drawer[data-state='closed'] {
+  animation: nav-drawer-out 240ms var(--ease-in-out);
+}
+.nav-drawer[data-state='open'] .rail-label {
+  animation: rail-label-in var(--dur-rail-label) var(--ease-out) both;
+  animation-delay: calc(120ms + var(--i, 0) * 10ms);
+}
+
+/* Floating objects: a slow bob, each one out of step (--float-i). */
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 calc(var(--float-distance) * -1);
+  }
+}
+.float {
+  animation: float var(--dur-float) var(--ease-in-out) infinite;
+  animation-delay: calc(var(--float-i, 0) * -1.7s);
+}
+
+/* Intro: the stage fades in over the signed-out page instead of cutting in. */
+.intro-stage {
+  animation: intro-stage-in var(--dur-enter) var(--ease-out) both;
+}
+@keyframes intro-stage-in {
+  from {
+    opacity: 0;
+  }
+}
+/* While the stage covers the app, the app's build-ins wait; they play as the circle opens. */
+.intro-hold *,
+.intro-hold *::before,
+.intro-hold *::after {
+  animation-play-state: paused !important;
+}
+
+/* Intro: the app is revealed by a circle growing out of the logo (a hole in the green stage). */
+@property --reveal-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes reveal-hole {
+  to {
+    --reveal-r: 150vmax;
+  }
+}
+.intro-hole {
+  mask-image: radial-gradient(
+    circle at var(--reveal-x, 80px) var(--reveal-y, 80px),
+    transparent var(--reveal-r),
+    #000 calc(var(--reveal-r) + 1px)
+  );
+  animation: reveal-hole 750ms var(--ease-out) forwards;
+}
+
+/* The logo draws itself ray by ray. */
+@keyframes ray-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+.logo-draw .ray {
+  stroke-dasharray: 1;
+  animation: ray-draw 420ms var(--ease-out) both;
+  animation-delay: calc(var(--ray) * 28ms);
+}
+@keyframes spin-slow {
+  to {
+    rotate: 360deg;
+  }
+}
+.logo-idle {
+  animation: spin-slow 40s linear infinite;
+  transform-origin: center;
+}
+@keyframes logo-pulse {
+  50% {
+    scale: 1.08;
+  }
+}
+.logo-pulse {
+  animation: logo-pulse 1.2s var(--ease-in-out) infinite;
+}
+
+/* ───────────── Shared elements (view transitions) ─────────────
+ * Only named elements take part; the page itself is never captured (that drew ghost text
+ * before). Route changes use the router's per-link `viewTransition` (its route state commits
+ * synchronously, which React's <ViewTransition> doesn't animate); in-page state changes, like a
+ * list filter, use React's <ViewTransition> inside startTransition. */
+:root {
+  view-transition-name: none;
+}
+/* A course card's colour band becomes the course page banner (components/learning/
+ * course-band.tsx). Flat colour, so the two snapshots stretch to the moving box instead of
+ * keeping their aspect. */
+.course-band {
+  view-transition-class: course-morph;
+}
+:root[data-vt='course-open'] .course-band[data-banner] {
+  view-transition-name: course-band;
+}
+::view-transition-group(.course-morph) {
+  animation-duration: var(--dur-panel);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(.course-morph),
+::view-transition-new(.course-morph) {
+  height: 100%;
+  animation-duration: var(--dur-element);
+}
+/* The banner's words and figures fade in over the arriving band, not under it. Named only
+ * while a course is opening (course-band.tsx sets data-vt), so other transitions leave it be. */
+:root[data-vt='course-open'] .course-banner-body {
+  view-transition-name: course-banner-body;
+}
+::view-transition-new(course-banner-body) {
+  animation: page-in var(--dur-element) var(--ease-out) 160ms both;
+}
+::view-transition-old(course-banner-body) {
+  display: none;
+}
+
+/* Sections under SectionTabs build in sideways, from the side of the tab you moved to. */
+:root[data-section-dir='forward'] .section-panel {
+  --enter-x: 14px;
+  --enter-distance: 0px;
+}
+:root[data-section-dir='back'] .section-panel {
+  --enter-x: -14px;
+  --enter-distance: 0px;
+}
+
+/* Theme change (lib/preferences.ts): the new theme spreads in from one side — dark from the
+ * left, light from the right — as a widening circle over the old one, until it covers the
+ * whole interface. Both themes are snapshots, so only one clip animates: no restyling per
+ * frame, no lag. Transitions are held for that moment so no control animates its own colour
+ * on top of the spread. */
+:root[data-vt='theme']::view-transition-old(root) {
+  animation: none;
+}
+:root[data-vt='theme']::view-transition-new(root) {
+  animation: theme-spread var(--dur-theme) var(--ease-theme) both;
+}
+@keyframes theme-spread {
+  from {
+    clip-path: circle(0% at var(--spread-x, 0%) 50%);
+  }
+  to {
+    clip-path: circle(150% at var(--spread-x, 0%) 50%);
+  }
+}
+:root[data-vt='theme'] *,
+:root[data-vt='theme'] *::before,
+:root[data-vt='theme'] *::after {
+  transition: none !important;
+}
+
+/* Rows glide to their new place when a filter changes. */
+::view-transition-group(.reflow) {
+  animation-duration: var(--dur-spring-snappy);
+  animation-timing-function: var(--spring-snappy);
+}
+
+/* ───── Messages (components/messages) ─────
+ * A new message lifts in from its own side; typing dots breathe; an online dot pulses once
+ * a few seconds; the details panel slides in from the right. Transform and opacity only. */
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--msg-from, -10px), 8px, 0) scale(0.98);
+  }
+}
+.animate-message-in {
+  animation: message-in var(--dur-element) var(--ease-out) both;
+}
+.animate-message-in[data-mine='true'] {
+  --msg-from: 10px;
+  transform-origin: bottom right;
+}
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+.animate-typing-dot {
+  animation: typing-dot 1.2s var(--ease-in-out) infinite;
+}
+@keyframes presence-ring {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+.animate-presence {
+  animation: presence-ring 2.8s var(--ease-out) infinite;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+}
+.animate-panel-in {
+  animation: panel-in var(--dur-element) var(--ease-out) both;
+}
+@keyframes flash-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow: 0 0 0 4px var(--color-accent-soft);
+  }
+}
+.animate-flash {
+  animation: flash-ring 1.4s var(--ease-out) 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full'])::view-transition-group(*),
+  :root:not([data-motion='full'])::view-transition-old(*),
+  :root:not([data-motion='full'])::view-transition-new(*) {
+    animation-duration: 0s !important;
+  }
+}
+:root[data-motion='reduced']::view-transition-group(*),
+:root[data-motion='reduced']::view-transition-old(*),
+:root[data-motion='reduced']::view-transition-new(*) {
+  animation-duration: 0s !important;
+}
+
+/* ───────────── Page changes ─────────────
+ * No view transition: snapshots of the old page overlapped the new one as ghost text, and
+ * drew it from its top when you had scrolled, so text jumped. The new page replaces the old
+ * in the same frame as the scroll reset, then fades in while its own .stagger and
+ * .animate-enter rise into place. The rail, header buttons and tutor stay live and still. */
+.page-main {
+  animation: page-in var(--dur-quick) var(--ease-out) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Reduce motion: the OS setting or Settings → Reduce motion. Only short fades remain. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) *,
+  :root:not([data-motion='full']) *::before,
+  :root:not([data-motion='full']) *::after {
+    animation-duration: 120ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+  }
+  :root:not([data-motion='full']) .animate-spin {
+    animation-duration: 1.2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 120ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 120ms !important;
+}
+:root[data-motion='reduced'] .animate-spin {
+  animation-duration: 1.2s !important;
+  animation-iteration-count: infinite !important;
+}
+:root[data-motion='reduced'] [data-tilt] {
+  rotate: none !important;
+}
+:root[data-motion='reduced'] .stagger > *,
+:root[data-motion='reduced'] .stagger-inner > *,
+:root[data-motion='reduced'] .animate-enter {
+  animation-name: fade-only;
+}
+@keyframes fade-only {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ───────────── AI tutor orb ─────────────
+ * Size comes from font-size (1em = the orb's diameter). Eyes follow --gx/--gy (-1…1),
+ * set by useOrbGaze. Moods: idle, listening, thinking, speaking.
+ */
+.orb {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  isolation: isolate;
+}
+.orb-glow {
+  position: absolute;
+  inset: -18%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 66%, var(--orb-glow), transparent 64%);
+  filter: blur(0.08em);
+  opacity: var(--orb-glow-strength);
+  animation: orb-glow var(--dur-orb-breathe) ease-in-out infinite;
+}
+.orb-body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 9999px;
+  background:
+    radial-gradient(
+      ellipse 30% 20% at 34% 20%,
+      color-mix(in oklab, var(--orb-highlight), transparent 25%) 0%,
+      transparent 100%
+    ),
+    radial-gradient(ellipse 46% 12% at 50% 97%, var(--orb-rim) 0%, transparent 100%),
+    radial-gradient(
+      ellipse 72% 36% at 50% 100%,
+      color-mix(in oklab, var(--orb-highlight), transparent 30%) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      circle at 50% 42%,
+      var(--orb-light) 0%,
+      var(--orb-core) 58%,
+      var(--orb-deep) 100%
+    );
+  box-shadow:
+    inset 0 -0.035em 0.05em color-mix(in oklab, var(--orb-rim), transparent 20%),
+    inset 0 0.03em 0.08em rgb(255 255 255 / 0.3),
+    0 0.14em 0.3em -0.1em var(--orb-glow);
+  animation: orb-breathe var(--dur-orb-breathe) ease-in-out infinite;
+  transition: scale var(--dur-element) var(--ease-spring);
+}
+/* A slow sheen sweeping over the glass. */
+.orb-body::after {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 70%,
+    rgb(255 255 255 / 0.22) 80%,
+    transparent 90%
+  );
+  animation: orb-spin 9s linear infinite;
+  mix-blend-mode: overlay;
+  opacity: 0.7;
+}
+.orb-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  translate: calc(var(--gx, 0) * 0.1em) calc(var(--gy, 0) * 0.07em);
+  transition: translate 380ms var(--ease-out);
+}
+.orb-eyes {
+  display: flex;
+  gap: 0.15em;
+  margin-top: -0.02em;
+  animation: orb-look var(--dur-orb-look) ease-in-out infinite;
+}
+.orb-eye {
+  width: 0.085em;
+  height: 0.21em;
+  border-radius: 9999px;
+  background: var(--orb-eye);
+  box-shadow: 0 0 0.07em rgb(255 255 255 / 0.85);
+  transform-origin: 50% 60%;
+  animation: orb-blink var(--dur-orb-blink) ease-in-out infinite;
+  transition:
+    height 240ms var(--ease-out),
+    width 240ms var(--ease-out),
+    border-radius 240ms var(--ease-out);
+}
+.orb-eye + .orb-eye {
+  animation-delay: 40ms;
+}
+/* Interactive: lift and glow on hover / press. */
+.orb[data-interactive] {
+  cursor: pointer;
+}
+:where(button, a):hover > .orb .orb-body,
+.orb[data-interactive]:hover .orb-body {
+  scale: 1.07;
+}
+:where(button, a):active > .orb .orb-body {
+  scale: 0.94;
+}
+
+/* Listening (the student is typing): eyes wide, glow brighter. */
+.orb[data-mood='listening'] .orb-eye {
+  height: 0.25em;
+}
+.orb[data-mood='listening'] .orb-glow {
+  animation-duration: 1.6s;
+}
+/* Thinking: eyes narrow and scan side to side, glow pulses. */
+.orb[data-mood='thinking'] .orb-eyes {
+  animation: orb-scan 1.1s ease-in-out infinite;
+}
+.orb[data-mood='thinking'] .orb-eye {
+  height: 0.12em;
+  animation: none;
+}
+.orb[data-mood='thinking'] .orb-glow {
+  animation: orb-pulse 1.1s ease-in-out infinite;
+}
+.orb[data-mood='thinking'] .orb-body::after {
+  animation-duration: 1.6s;
+}
+/* Speaking: happy curved eyes and a small bounce. */
+.orb[data-mood='speaking'] .orb-eye {
+  width: 0.13em;
+  height: 0.07em;
+  background: transparent;
+  border: 0.035em solid var(--orb-eye);
+  border-bottom: 0;
+  border-radius: 1em 1em 0 0;
+  box-shadow: none;
+  animation: none;
+}
+.orb[data-mood='speaking'] .orb-body {
+  animation: orb-bounce 0.9s var(--ease-out) 2;
+}
+
+/* Thinking: Electric → Royal, with the sheen moving faster (above). */
+.orb[data-mood='thinking'] {
+  --orb-core: color-mix(in oklab, var(--orb-electric), var(--orb-royal) 35%);
+  --orb-light: color-mix(in oklab, var(--orb-royal), var(--orb-ice) 25%);
+}
+/* Speaking: brighter icy highlights. */
+.orb[data-mood='speaking'] {
+  --orb-highlight: white;
+  --orb-rim: color-mix(in oklab, var(--orb-ice), white 70%);
+  --orb-light: color-mix(in oklab, var(--orb-royal), var(--orb-ice) 30%);
+}
+/* Success: a little more light, briefly. */
+.orb[data-mood='success'] {
+  --orb-core: color-mix(in oklab, var(--orb-electric), var(--orb-royal) 40%);
+  --orb-light: color-mix(in oklab, var(--orb-royal), var(--orb-ice) 35%);
+  --orb-glow-strength: 1.35;
+}
+/* Error: a restrained coral glow; the orb itself stays blue. */
+.orb[data-mood='error'] {
+  --orb-glow: color-mix(in oklab, var(--orb-alert), transparent 45%);
+}
+.orb[data-mood='error'] .orb-eye {
+  height: 0.16em;
+}
+/* Offline: desaturated, dimmer, no glow animation. */
+.orb[data-mood='offline'] .orb-body {
+  filter: saturate(0.35) brightness(1.04);
+}
+.orb[data-mood='offline'] .orb-glow {
+  --orb-glow-strength: 0.35;
+  animation: none;
+}
+.orb .orb-body,
+.orb .orb-glow {
+  transition:
+    scale var(--dur-element) var(--ease-spring),
+    filter var(--dur-element) var(--ease-out),
+    opacity var(--dur-element) var(--ease-out);
+}
+
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-0.035em) scale(1.025);
+  }
+}
+@keyframes orb-glow {
+  0%,
+  100% {
+    opacity: calc(0.7 * var(--orb-glow-strength));
+    scale: 0.94;
+  }
+  50% {
+    opacity: calc(1 * var(--orb-glow-strength));
+    scale: 1.06;
+  }
+}
+@keyframes orb-pulse {
+  0%,
+  100% {
+    opacity: calc(0.6 * var(--orb-glow-strength));
+    scale: 0.92;
+  }
+  50% {
+    opacity: calc(1 * var(--orb-glow-strength));
+    scale: 1.14;
+  }
+}
+@keyframes orb-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes orb-blink {
+  0%,
+  44%,
+  48%,
+  90%,
+  94%,
+  100% {
+    scale: 1 1;
+  }
+  46%,
+  92% {
+    scale: 1.1 0.08;
+  }
+  93% {
+    scale: 1 1;
+  }
+}
+@keyframes orb-look {
+  0%,
+  18%,
+  100% {
+    translate: 0 0;
+  }
+  24%,
+  38% {
+    translate: -0.06em 0.01em;
+  }
+  46%,
+  60% {
+    translate: 0.06em -0.01em;
+  }
+  68%,
+  80% {
+    translate: 0 -0.03em;
+  }
+}
+@keyframes orb-scan {
+  0%,
+  100% {
+    translate: -0.07em 0;
+  }
+  50% {
+    translate: 0.07em 0;
+  }
+}
+@keyframes orb-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-0.06em) scale(1.04, 0.97);
+  }
+  60% {
+    transform: translateY(0.01em) scale(0.98, 1.02);
+  }
+}
+
+/* Typing dots under a thinking orb. */
+.tutor-dots > span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--orb-core);
+  animation: tutor-dot 1s ease-in-out infinite;
+}
+.tutor-dots > span:nth-child(2) {
+  animation-delay: 150ms;
+}
+.tutor-dots > span:nth-child(3) {
+  animation-delay: 300ms;
+}
+@keyframes tutor-dot {
+  0%,
+  100% {
+    opacity: 0.3;
+    translate: 0 0;
+  }
+  50% {
+    opacity: 1;
+    translate: 0 -3px;
+  }
+}
+
+/* The tutor panel slides in from the right; on large screens it takes room from the page. */
+.tutor-dock {
+  width: 0;
+  opacity: 0;
+  transition:
+    width var(--dur-panel) var(--ease-out),
+    opacity var(--dur-panel) var(--ease-out);
+}
+.tutor-dock[data-open='true'] {
+  width: calc(420px + 1rem);
+  opacity: 1;
+}
+.tutor-dock > .tutor-panel {
+  translate: 40px 0;
+  transition: translate var(--dur-panel) var(--ease-spring);
+}
+.tutor-dock[data-open='true'] > .tutor-panel {
+  translate: 0 0;
+}
+@keyframes tutor-sheet-in {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes tutor-caption-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+    filter: blur(6px);
+  }
+}
+.tutor-caption {
+  animation: tutor-caption-in 420ms var(--ease-spring) both;
+}
+.tutor-word {
+  animation: tutor-word-in 360ms var(--ease-out) both;
+}
+@keyframes tutor-word-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+:root[data-motion='reduced'] .orb *,
+:root[data-motion='reduced'] .orb-body::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .orb * {
+    animation: none !important;
+  }
+}

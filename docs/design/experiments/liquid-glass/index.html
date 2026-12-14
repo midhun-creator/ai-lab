@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en" data-glass="subtle">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI LAB · design experiment · Liquid Glass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Our tokens, copied from apps/web/src/design/theme.css so this page stands alone.
+ * The experiment itself is only glass.css. */
+:root {
+  --page: #e6e8e3; --shell: #f6f6f2; --surface: #ffffff; --surface-hover: #f3f4f0;
+  --ink: #141412; --ink-muted: #5c5c59; --ink-faint: #878783;
+  --primary: #161614; --primary-foreground: #ffffff;
+  --line: #d4d5d0; --line-soft: #e5e6e1;
+  --accent: #2e6a47; --accent-soft: #d3e8d9;
+  --data-sage: #74b683; --data-sage-soft: #d6eadb; --data-sage-deep: #2f5a3c;
+  --data-lavender: #9898d6; --data-lavender-soft: #e1e0f3; --data-lavender-deep: #5e5a9a;
+  --data-blue: #95bccd; --data-blue-soft: #d6e7ee; --data-blue-deep: #2c5b70;
+  --data-sand: #e2c47f; --data-sand-soft: #f3e8cc; --data-sand-deep: #9a6a1c;
+  --data-clay: #d88a74; --data-clay-soft: #f5ddd5; --data-clay-deep: #8a4b38;
+  --danger: #c0453a; --success: #367549; --success-soft: #d6eadb; --warning-soft: #f7e8c6; --warning: #9a6a1c;
+  --card-shadow: 0 1px 2px rgb(20 30 20 / 0.05), 0 4px 14px -6px rgb(20 30 20 / 0.08);
+  --shadow-pop: 0 24px 48px -12px rgb(20 20 15 / 0.18), 0 2px 6px rgb(0 0 0 / 0.05);
+  --radius-input: 12px; --radius-tile: 18px; --radius-popover: 24px; --radius-card: 28px; --radius-panel: 32px; --radius-shell: 40px;
+  --dur-micro: 140ms; --dur-quick: 200ms; --dur-element: 280ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --orb-electric: #2855d9; --orb-royal: #527bfa; --orb-ice: #a4c5ff; --orb-periwinkle: #dce8ff;
+}
+</style>
+<link rel="stylesheet" href="./glass.css">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; background: var(--page); color: var(--ink); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.overline { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+.muted { color: var(--ink-muted); }
+.faint { color: var(--ink-faint); }
+
+/* Experiment bar: plain on purpose, it is not part of the design. */
+.lab-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 20px; background: #20201d; color: #ecece6; font-size: 13px; }
+.lab-bar b { font-weight: 600; }
+.lab-bar .grp { display: flex; align-items: center; gap: 6px; }
+.lab-bar .seg { display: flex; background: #33332e; border-radius: 999px; padding: 3px; }
+.lab-bar .seg button { padding: 4px 12px; border-radius: 999px; color: #c9c9c2; font-size: 12.5px; }
+.lab-bar .seg button[aria-pressed=true] { background: #f6f6f2; color: #161614; }
+.lab-bar label { display: flex; gap: 6px; align-items: center; color: #c9c9c2; cursor: pointer; }
+.lab-bar .note { margin-left: auto; color: #9a9a92; }
+
+.page { max-width: 1400px; margin: 0 auto; padding: 28px 20px 80px; }
+.intro { max-width: 760px; margin: 8px 0 28px; }
+.intro h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; margin: 6px 0 10px; font-weight: 600; }
+h2.sec { font-size: 22px; letter-spacing: -0.01em; margin: 56px 0 6px; font-weight: 600; }
+
+/* ───────── The app mock ───────── */
+.app { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 2rem; padding: 2rem; background: var(--shell); border-radius: var(--radius-shell); height: 760px; overflow: hidden; box-shadow: var(--card-shadow); }
+.rail { position: relative; z-index: 8; align-self: start; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 7px; border-radius: 999px; background: var(--surface); box-shadow: var(--card-shadow); }
+.rail .logo { width: 44px; height: 44px; display: grid; place-items: center; font-weight: 700; font-size: 13px; letter-spacing: -.02em; }
+.rail button { position: relative; width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; color: var(--ink-muted); transition: background-color var(--dur-micro); }
+.rail button:hover { background: var(--surface-hover); }
+.rail button.on { background: var(--primary); color: #fff; }
+.rail .dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 9px; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }
+.rail .tip { position: absolute; left: 54px; top: 50%; translate: 0 -50%; white-space: nowrap; padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 500; pointer-events: none; }
+
+.scroller { position: relative; overflow-y: auto; height: 100%; border-radius: var(--radius-card); scrollbar-width: none; }
+.scroller::-webkit-scrollbar { display: none; }
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 22px; border-radius: 999px; margin-bottom: 22px; }
+.topbar .title { font-weight: 600; font-size: 16px; }
+.topbar .sp { flex: 1; }
+.search { display: flex; align-items: center; gap: 8px; height: 40px; width: 260px; padding: 0 12px; border-radius: 999px; background: color-mix(in oklab, var(--ink) 5%, transparent); color: var(--ink-faint); font-size: 14px; }
+.search kbd { margin-left: auto; font: 500 11px 'Inter'; padding: 2px 6px; border-radius: 6px; background: var(--surface); color: var(--ink-muted); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 999px; color: var(--ink-muted); position: relative; transition: background-color var(--dur-micro); }
+.iconbtn:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.avatar { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; font-weight: 600; font-size: 14px; background: var(--data-lavender-soft); color: var(--data-lavender-deep); }
+
+.hello { margin: 4px 4px 22px; }
+.hello h3 { font-size: 34px; letter-spacing: -0.025em; line-height: 1.1; margin: 4px 0 6px; font-weight: 600; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--card-shadow); padding: 22px; }
+.stat .n { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-top: 8px; }
+.tint { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; }
+.course { padding: 0; overflow: hidden; }
+.course .band { height: 108px; position: relative; overflow: hidden; }
+.course .band i { position: absolute; border-radius: 999px; }
+.course .body { padding: 18px 22px 22px; }
+.course h4 { margin: 4px 0 2px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.bar { height: 6px; border-radius: 9px; background: var(--line-soft); overflow: hidden; margin-top: 14px; }
+.bar b { display: block; height: 100%; border-radius: 9px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.row:first-of-type { border-top: 0; }
+.pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.code { background: var(--primary); color: #e8e8e2; border-radius: var(--radius-card); padding: 18px 22px; font-size: 13px; line-height: 1.7; }
+.code .k { color: #9fb7ff; } .code .s { color: #b6dcb9; } .code .c { color: #8a8a84; } .code .f { color: #f0cf8a; }
+
+/* Segmented with a glass lens */
+.segmented { position: relative; display: inline-flex; padding: 4px; border-radius: 999px; background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.segmented button { position: relative; z-index: 1; padding: 7px 16px; font-size: 14px; font-weight: 500; color: var(--ink-muted); border-radius: 999px; transition: color var(--dur-quick); }
+.segmented button[aria-pressed=true] { color: var(--ink); }
+.segmented .lens { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; transition: translate 420ms cubic-bezier(.34,1.4,.5,1), width 420ms cubic-bezier(.34,1.4,.5,1); --glass-shadow: 0 2px 8px -2px rgb(20 30 20 / .18); }
+
+/* Floating layers in the mock */
+.menu { position: absolute; z-index: 20; top: 92px; right: 52px; width: 250px; padding: 8px; border-radius: var(--radius-popover); transform-origin: top right; transition: opacity var(--dur-quick) var(--ease-out), scale var(--dur-quick) var(--ease-out), visibility var(--dur-quick); }
+.menu[hidden] { display: block; visibility: hidden; opacity: 0; scale: .96; pointer-events: none; }
+.menu .who { padding: 10px 12px 12px; border-bottom: 1px solid color-mix(in oklab, var(--ink) 8%, transparent); margin-bottom: 6px; }
+.menu button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; font-size: 14px; text-align: left; }
+.menu button:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.toast { position: absolute; z-index: 20; left: 50%; bottom: 28px; translate: -50% 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; transition: opacity var(--dur-element) var(--ease-out), translate var(--dur-element) var(--ease-out), visibility var(--dur-element); }
+.toast[hidden] { display: flex; visibility: hidden; opacity: 0; translate: -50% 16px; pointer-events: none; }
+.toast .ok { width: 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; background: var(--success); color: #fff; }
+.toast button { padding: 5px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+.tutor-cap { position: absolute; z-index: 20; right: 28px; bottom: 28px; display: flex; align-items: flex-end; gap: 10px; }
+.tutor-cap .bubble { max-width: 270px; padding: 12px 16px; border-radius: 22px 22px 6px 22px; font-size: 14px; }
+.orb { --s: 52px; width: var(--s); height: var(--s); border-radius: 999px; position: relative; flex: none;
+  background: radial-gradient(ellipse 30% 20% at 34% 20%, rgb(220 232 255 / .8), transparent), radial-gradient(ellipse 46% 12% at 50% 97%, rgb(210 225 255 / .9), transparent), radial-gradient(circle at 45% 40%, var(--orb-royal), var(--orb-electric) 62%, #1d3aa0);
+  box-shadow: 0 10px 26px -8px rgb(40 85 217 / .55); }
+.orb::before, .orb::after { content: ''; position: absolute; top: 38%; width: 8%; height: 21%; border-radius: 9px; background: #fff; box-shadow: 0 0 4px #fff; }
+.orb::before { left: 36%; } .orb::after { right: 36%; }
+
+/* Palette (⌘K) */
+.scrim { position: absolute; inset: 0; z-index: 30; display: grid; place-items: start center; padding-top: 110px; border-radius: var(--radius-shell); transition: opacity var(--dur-quick) var(--ease-out), visibility var(--dur-quick); }
+.scrim[hidden] { display: grid; visibility: hidden; opacity: 0; pointer-events: none; }
+.palette { width: 560px; border-radius: var(--radius-panel); padding: 10px; transition: scale var(--dur-element) var(--ease-out); }
+.scrim[hidden] .palette { scale: .97; }
+.palette .q { display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-size: 17px; border-bottom: 1px solid color-mix(in oklab, var(--ink) 8%, transparent); }
+.palette .item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; font-size: 14.5px; }
+.palette .item.on { background: color-mix(in oklab, var(--ink) 7%, transparent); }
+.palette .ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+
+/* ───────── Phone ───────── */
+.phones { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.phone { width: 330px; height: 640px; border-radius: 46px; padding: 10px; background: #1a1a18; box-shadow: var(--shadow-pop); flex: none; }
+.phone .screen { position: relative; height: 100%; border-radius: 37px; overflow: hidden; background: var(--shell); }
+.phone .scroll { height: 100%; overflow-y: auto; padding: 54px 16px 110px; scrollbar-width: none; }
+.phone .scroll::-webkit-scrollbar { display: none; }
+.phone .top { position: absolute; z-index: 3; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 16px; border-radius: 999px; }
+.tabbar { position: absolute; z-index: 3; left: 14px; right: 14px; bottom: 16px; display: flex; justify-content: space-around; padding: 6px; border-radius: 999px; }
+.tabbar button { width: 52px; height: 46px; border-radius: 999px; display: grid; place-items: center; color: var(--ink-muted); }
+.tabbar button.on { color: var(--ink); background: color-mix(in oklab, var(--ink) 8%, transparent); }
+.phone .card { padding: 16px; border-radius: 24px; }
+.phone .course .band { height: 86px; }
+.phone .course .body { padding: 14px 16px 16px; }
+.cap { font-size: 13px; color: var(--ink-muted); margin-top: 10px; text-align: center; }
+
+/* ───────── Component sheet ───────── */
+.sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.spec { background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--card-shadow); overflow: hidden; }
+.spec header { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 20px 0; }
+.spec header b { font-weight: 600; }
+.spec p.why { margin: 4px 20px 14px; font-size: 13.5px; color: var(--ink-muted); }
+.stage { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line-soft); }
+.stage > div { position: relative; height: 190px; overflow: hidden; display: grid; place-items: center; background: var(--shell); }
+.stage .label { position: absolute; top: 10px; left: 12px; z-index: 4; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); background: var(--shell); padding: 2px 8px; border-radius: 99px; }
+/* Busy backdrop: real-looking content for the glass to sit on. */
+.bd { position: absolute; inset: 0; padding: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; }
+.bd span { height: 64px; border-radius: 18px; }
+.bd em { grid-column: 1 / -1; font-style: normal; font-size: 13px; color: var(--ink-muted); line-height: 1.6; }
+
+.verdict { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.verdict ul { margin: 10px 0 0; padding-left: 18px; }
+.verdict li { margin: 7px 0; color: var(--ink-muted); }
+.verdict li b { color: var(--ink); font-weight: 600; }
+pre.tokens { background: var(--primary); color: #e8e8e2; border-radius: var(--radius-card); padding: 20px 22px; font-size: 12.5px; line-height: 1.65; overflow: auto; }
+@media (max-width: 1100px) { .grid4 { grid-template-columns: repeat(2, 1fr); } .grid3, .sheet, .verdict { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- Refraction for the backdrop (Chromium): a soft displacement that bends what's behind near the edges. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"/>
+    <feGaussianBlur in="n" stdDeviation="2" result="nb"/>
+    <feDisplacementMap in="SourceGraphic" in2="nb" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3M7 15h10"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M16 3v3M8 3v3M3 10h18"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></symbol>
+</svg>
+
+<div class="lab-bar" role="toolbar" aria-label="Experiment controls">
+  <b>Liquid Glass · experiment</b>
+  <div class="grp">Glass
+    <div class="seg" id="level">
+      <button data-v="off" aria-pressed="false">Off (today)</button>
+      <button data-v="subtle" aria-pressed="true">Subtle</button>
+      <button data-v="pronounced" aria-pressed="false">Pronounced</button>
+    </div>
+  </div>
+  <label><input type="checkbox" id="refract"> Edge refraction <span style="opacity:.6">(Chrome)</span></label>
+  <label><input type="checkbox" id="light" checked> Light follows pointer</label>
+  <span class="note">Not in the app · nothing in apps/web changed</span>
+</div>
+
+<main class="page">
+  <section class="intro">
+    <div class="overline">Design experiment · 11 Dec 2026</div>
+    <h1>A subtle Liquid Glass for AI LAB</h1>
+    <p class="muted">Same colours, radii and shadows. Only the surfaces that <b style="color:var(--ink)">float over content</b> become glass: the page header while you scroll, menus, tooltips, toasts, the ⌘K palette, the tutor's caption, the phone bar and the segmented control's lens. Cards, text, inputs and the code editor stay solid paper. Scroll inside the screen below, open the menu, try ⌘K, then flip the switch above to <i>Off</i> to compare with today.</p>
+  </section>
+
+  <!-- ───────── App mock ───────── -->
+  <div class="app" id="app">
+    <nav class="rail" aria-label="Sections">
+      <div class="logo">AI</div>
+      <button class="on" aria-label="Today"><svg class="i"><use href="#i-home"/></svg></button>
+      <button aria-label="Courses"><svg class="i"><use href="#i-book"/></svg></button>
+      <button aria-label="Lab" id="rail-lab"><svg class="i"><use href="#i-flask"/></svg><span class="dot"></span>
+        <span class="tip glass-dark">Lab · 2 due</span></button>
+      <button aria-label="Calendar"><svg class="i"><use href="#i-cal"/></svg></button>
+      <button aria-label="Progress"><svg class="i"><use href="#i-chart"/></svg></button>
+      <button aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
+    </nav>
+
+    <div class="scroller" id="scroller">
+      <header class="topbar glass">
+        <span class="title">Today</span>
+        <span class="sp"></span>
+        <button class="search" id="open-k"><svg class="i"><use href="#i-search"/></svg>Search or jump to… <kbd>⌘K</kbd></button>
+        <button class="iconbtn" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></button>
+        <button class="avatar" id="open-menu" aria-haspopup="menu">AK</button>
+      </header>
+
+      <div class="hello">
+        <div class="overline">Thursday, 11 December</div>
+        <h3>Good afternoon, Aditya</h3>
+        <p class="muted" style="margin:0">Two experiments due this week. Your viva practice streak is 4 days.</p>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:0 4px 16px">
+        <div class="segmented" id="seg">
+          <span class="lens glass"></span>
+          <button aria-pressed="true">This week</button><button aria-pressed="false">Next week</button><button aria-pressed="false">Month</button>
+        </div>
+        <span class="faint" style="font-size:13px">Scroll ↓ — content passes under the header</span>
+      </div>
+
+      <div class="grid4">
+        <div class="card stat"><div class="tint" style="background:var(--data-sage-soft);color:var(--data-sage-deep)"><svg class="i"><use href="#i-flask"/></svg></div><div class="n">7/10</div><div class="muted">Experiments verified</div></div>
+        <div class="card stat"><div class="tint" style="background:var(--data-lavender-soft);color:var(--data-lavender-deep)"><svg class="i"><use href="#i-book"/></svg></div><div class="n">92%</div><div class="muted">Attendance</div></div>
+        <div class="card stat"><div class="tint" style="background:var(--data-sand-soft);color:var(--data-sand-deep)"><svg class="i"><use href="#i-cal"/></svg></div><div class="n">3</div><div class="muted">Due this week</div></div>
+        <div class="card stat"><div class="tint" style="background:var(--data-clay-soft);color:var(--data-clay-deep)"><svg class="i"><use href="#i-chart"/></svg></div><div class="n">8.4</div><div class="muted">Average mark</div></div>
+      </div>
+
+      <h4 class="overline" style="margin:28px 4px 12px">Your courses</h4>
+      <div class="grid3" id="courses"></div>
+
+      <div class="grid3" style="margin-top:16px">
+        <div class="card" style="grid-column:span 2">
+          <div style="display:flex;justify-content:space-between"><b>Due soon</b><span class="faint" style="font-size:13px">4 items</span></div>
+          <div style="margin-top:6px">
+            <div class="row"><div class="tint" style="width:36px;height:36px;background:var(--data-sage-soft);color:var(--data-sage-deep)"><svg class="i"><use href="#i-flask"/></svg></div><div style="flex:1"><b style="font-weight:600">Exp 2 · Queue using two stacks</b><div class="faint" style="font-size:13px">CHE602 · Data Structures</div></div><span class="pill" style="background:var(--warning-soft);color:var(--warning)">Tomorrow</span></div>
+            <div class="row"><div class="tint" style="width:36px;height:36px;background:var(--data-blue-soft);color:var(--data-blue-deep)"><svg class="i"><use href="#i-file"/></svg></div><div style="flex:1"><b style="font-weight:600">Assignment 3 · Heat transfer problems</b><div class="faint" style="font-size:13px">CHE604 · Transport Phenomena</div></div><span class="pill" style="background:var(--neutral-soft,#ededea);color:var(--ink-muted)">Fri</span></div>
+            <div class="row"><div class="tint" style="width:36px;height:36px;background:var(--data-lavender-soft);color:var(--data-lavender-deep)"><svg class="i"><use href="#i-book"/></svg></div><div style="flex:1"><b style="font-weight:600">Quiz · Process control basics</b><div class="faint" style="font-size:13px">CHE606 · Process Control</div></div><span class="pill" style="background:var(--neutral-soft,#ededea);color:var(--ink-muted)">Mon</span></div>
+            <div class="row"><div class="tint" style="width:36px;height:36px;background:var(--data-clay-soft);color:var(--data-clay-deep)"><svg class="i"><use href="#i-flask"/></svg></div><div style="flex:1"><b style="font-weight:600">Exp 3 · Linked list operations</b><div class="faint" style="font-size:13px">CHE602 · Data Structures</div></div><span class="pill" style="background:var(--neutral-soft,#ededea);color:var(--ink-muted)">Next week</span></div>
+          </div>
+        </div>
+        <div class="code mono"><span class="c"># Exp 1 · Stack using a list</span><br>stack = []<br><span class="k">for</span> line <span class="k">in</span> sys.stdin:<br>&nbsp;&nbsp;op = line.split()<br>&nbsp;&nbsp;<span class="k">if</span> op[0] == <span class="s">"push"</span>:<br>&nbsp;&nbsp;&nbsp;&nbsp;stack.append(<span class="f">int</span>(op[1]))<br>&nbsp;&nbsp;<span class="k">elif</span> op[0] == <span class="s">"pop"</span>:<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="f">print</span>(stack.pop())</div>
+      </div>
+      <div class="grid3" id="courses2" style="margin-top:16px"></div>
+      <div style="height:120px"></div>
+    </div>
+
+    <div class="menu glass" id="menu" role="menu" hidden>
+      <div class="who"><b style="font-weight:600">Aditya Kumar</b><div class="faint" style="font-size:13px">Student · s.2401</div></div>
+      <button role="menuitem"><svg class="i"><use href="#i-user"/></svg>Profile</button>
+      <button role="menuitem"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+      <button role="menuitem" id="show-toast"><svg class="i"><use href="#i-check"/></svg>Show a toast</button>
+      <button role="menuitem"><svg class="i"><use href="#i-out"/></svg>Sign out</button>
+    </div>
+
+    <div class="toast glass" id="toast" hidden><span class="ok"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg></span>Code saved · version 3<button style="background:color-mix(in oklab,var(--ink) 7%,transparent)">Undo</button></div>
+
+    <div class="tutor-cap">
+      <div class="bubble glass">Stuck on <b>pop</b>? Check what happens when the stack is empty.</div>
+      <div class="orb"></div>
+    </div>
+
+    <div class="scrim glass-scrim" id="scrim" hidden>
+      <div class="palette glass" role="dialog" aria-label="Search">
+        <div class="q"><svg class="i"><use href="#i-search"/></svg><span>stack</span><span class="faint" style="margin-left:auto;font-size:12px">esc</span></div>
+        <div style="padding:8px 0 2px">
+          <div class="item on"><span class="ico" style="background:var(--data-sage-soft);color:var(--data-sage-deep)"><svg class="i"><use href="#i-flask"/></svg></span>Exp 1 · Stack using a list<span class="faint" style="margin-left:auto;font-size:13px">Lab</span></div>
+          <div class="item"><span class="ico" style="background:var(--data-lavender-soft);color:var(--data-lavender-deep)"><svg class="i"><use href="#i-book"/></svg></span>Notes · Stacks and queues<span class="faint" style="margin-left:auto;font-size:13px">CHE602</span></div>
+          <div class="item"><span class="ico" style="background:var(--data-blue-soft);color:var(--data-blue-deep)"><svg class="i"><use href="#i-file"/></svg></span>Assignment 2 · Stack applications<span class="faint" style="margin-left:auto;font-size:13px">Assignment</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── Phone ───────── -->
+  <h2 class="sec">On a phone</h2>
+  <p class="muted" style="margin:0 0 20px;max-width:760px">Here glass earns the most: the top bar and the floating tab bar sit over content all the time. Scroll inside the phones.</p>
+  <div class="phones">
+    <div>
+      <div class="phone"><div class="screen"><div class="top glass solid"><b style="font-weight:600">Courses</b><span class="avatar" style="width:34px;height:34px;font-size:12px">AK</span></div><div class="scroll phone-content"></div><nav class="tabbar glass solid"><button class="on"><svg class="i"><use href="#i-home"/></svg></button><button><svg class="i"><use href="#i-book"/></svg></button><button><svg class="i"><use href="#i-flask"/></svg></button><button><svg class="i"><use href="#i-cal"/></svg></button></nav></div></div>
+      <div class="cap">Today · solid</div>
+    </div>
+    <div>
+      <div class="phone"><div class="screen"><div class="top glass"><b style="font-weight:600">Courses</b><span class="avatar" style="width:34px;height:34px;font-size:12px">AK</span></div><div class="scroll phone-content"></div><nav class="tabbar glass"><button class="on"><svg class="i"><use href="#i-home"/></svg></button><button><svg class="i"><use href="#i-book"/></svg></button><button><svg class="i"><use href="#i-flask"/></svg></button><button><svg class="i"><use href="#i-cal"/></svg></button></nav></div></div>
+      <div class="cap">With glass (follows the switch above)</div>
+    </div>
+  </div>
+
+  <!-- ───────── Component sheet ───────── -->
+  <h2 class="sec">Component by component</h2>
+  <p class="muted" style="margin:0 0 20px;max-width:760px">Each pair sits on the same busy content. Left is today's solid surface, right is glass at the level chosen above.</p>
+  <div class="sheet" id="sheet"></div>
+
+  <!-- ───────── Verdict ───────── -->
+  <h2 class="sec">Where it goes, where it doesn't</h2>
+  <div class="verdict" style="margin-top:16px">
+    <div class="card">
+      <b>Glass (floats over content)</b>
+      <ul>
+        <li><b>Sticky page header</b> — only once you scroll; at the top it looks the same as today.</li>
+        <li><b>Menus, selects, popovers</b> — the page stays visible behind, so you keep your place.</li>
+        <li><b>Tooltips</b> — dark glass instead of the black pill.</li>
+        <li><b>Toasts and the tutor's caption</b> — they sit over work without hiding it.</li>
+        <li><b>⌘K palette and dialogs</b> — glass panel over a lightly blurred scrim.</li>
+        <li><b>Phone top bar and tab bar</b> — the biggest win.</li>
+        <li><b>Segmented control lens</b> — a tiny glass bead that springs between options.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <b>Solid (stays as today)</b>
+      <ul>
+        <li><b>Cards and panels</b> — they hold reading; glass would grey them out against the shell.</li>
+        <li><b>Desktop icon rail</b> — it sits beside content on plain cream; glass there just looks grey.</li>
+        <li><b>Inputs, buttons, badges</b> — the black primary button stays black; contrast first.</li>
+        <li><b>Code editor and terminal</b> — long text needs a steady background.</li>
+        <li><b>Tables and review queues</b> — dense data, no translucency.</li>
+        <li><b>Accessibility</b> — "Reduce transparency" and browsers without blur fall back to solid automatically.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="sec">If we adopt it</h2>
+  <p class="muted" style="margin:0 0 14px;max-width:760px">The whole effect is <span class="mono">glass.css</span> in this folder: a few tokens and two recipes. Adopting it means moving those tokens into <span class="mono">theme.css</span>, adding <span class="mono">surface.glass</span> / <span class="mono">surface.glassDark</span> to <span class="mono">system.ts</span>, and switching the components listed above. DESIGN.md currently says "no glassmorphism", so that line would change too.</p>
+<pre class="tokens mono">--glass-fill:   color-mix(in oklab, var(--surface) 64%, transparent);
+--glass-blur:   18px;   --glass-sat: 170%;
+--glass-rim-hi: rgb(255 255 255 / 0.95);   /* specular catch, top-left */
+--glass-rim-lo: rgb(255 255 255 / 0.35);   /* return, bottom-right   */
+--glass-edge:   rgb(20 30 20 / 0.07);      /* hairline over white    */
+--glass-shadow: 0 12px 32px -14px rgb(20 30 20 / 0.24), 0 2px 6px -2px rgb(20 30 20 / 0.08);
+
+surface.glass     = 'glass rounded-popover text-ink'
+surface.glassDark = 'glass-dark rounded-full'</pre>
+</main>
+
+<script>
+const root = document.documentElement;
+const $ = (s, r = document) => r.querySelector(s);
+
+/* Controls */
+$('#level').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  root.dataset.glass = b.dataset.v;
+  for (const x of $('#level').children) x.setAttribute('aria-pressed', x === b);
+});
+$('#refract').addEventListener('change', (e) => e.target.checked ? root.setAttribute('data-refract', '') : root.removeAttribute('data-refract'));
+
+/* Pointer light on glass */
+document.addEventListener('pointermove', (e) => {
+  if (!$('#light').checked) return;
+  const el = e.target.closest?.('.glass, .glass-dark'); if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  el.style.setProperty('--my', `${e.clientY - r.top}px`);
+});
+document.addEventListener('pointerout', (e) => {
+  const el = e.target.closest?.('.glass, .glass-dark');
+  if (el && !el.contains(e.relatedTarget)) { el.style.removeProperty('--mx'); el.style.removeProperty('--my'); }
+});
+
+/* Content */
+const COURSES = [
+  ['CHE602', 'Data Structures', 'sage', 72], ['CHE604', 'Transport Phenomena', 'blue', 54], ['CHE606', 'Process Control', 'lavender', 38],
+  ['CHE608', 'Reaction Engineering', 'sand', 61], ['CHE610', 'Thermodynamics II', 'clay', 83], ['CHE612', 'Numerical Methods', 'sage', 47],
+];
+const band = (t, seed) => {
+  const c = ['', '-soft', '-deep'];
+  return `<div class="band" style="background:var(--data-${t}-soft)">
+    <i style="width:120px;height:120px;left:${10 + seed * 13 % 50}%;top:-30px;background:var(--data-${t})"></i>
+    <i style="width:70px;height:70px;left:${55 + seed * 7 % 30}%;top:40px;background:var(--data-${t}-deep);opacity:.55"></i>
+    <i style="width:46px;height:46px;left:${seed * 11 % 20}%;top:56px;background:var(--surface);opacity:.7"></i></div>`;
+};
+const courseCard = ([code, name, t, p], i) => `<div class="card course">${band(t, i + 1)}<div class="body">
+  <div class="overline">${code}</div><h4>${name}</h4><div class="faint" style="font-size:13px">${Math.round(p / 10)} of 10 activities done</div>
+  <div class="bar"><b style="width:${p}%;background:var(--data-${t}-deep)"></b></div></div></div>`;
+$('#courses').innerHTML = COURSES.slice(0, 3).map(courseCard).join('');
+$('#courses2').innerHTML = COURSES.slice(3).map((c, i) => courseCard(c, i + 3)).join('');
+document.querySelectorAll('.phone-content').forEach((el) => {
+  el.innerHTML = `<div style="display:grid;gap:12px">${COURSES.map(courseCard).join('')}</div>`;
+  el.scrollTop = 40;
+});
+
+/* Mock interactions */
+const scroller = $('#scroller');
+scroller.scrollTop = 150;
+const menu = $('#menu');
+$('#open-menu').addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.hidden = true; });
+const toast = $('#toast'); let tt;
+$('#show-toast').addEventListener('click', () => { menu.hidden = true; toast.hidden = false; clearTimeout(tt); tt = setTimeout(() => (toast.hidden = true), 3200); });
+const scrim = $('#scrim');
+const openK = () => (scrim.hidden = false);
+$('#open-k').addEventListener('click', (e) => { e.stopPropagation(); openK(); });
+scrim.addEventListener('click', (e) => { if (e.target === scrim) scrim.hidden = true; });
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); scrim.hidden ? openK() : (scrim.hidden = true); }
+  if (e.key === 'Escape') { scrim.hidden = true; menu.hidden = true; }
+});
+// Segmented lens
+const seg = $('#seg'), lens = $('.lens', seg);
+const place = (b) => { lens.style.width = b.offsetWidth + 'px'; lens.style.translate = (b.offsetLeft - 4) + 'px 0'; };
+seg.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of seg.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
+  place(b);
+});
+requestAnimationFrame(() => place(seg.querySelector('button')));
+
+/* Component sheet */
+const backdrop = `<div class="bd"><span style="background:var(--data-sage)"></span><span style="background:var(--data-lavender-soft)"></span><span style="background:var(--data-sand)"></span>
+  <em>Exp 1 · Stack using a list — push 10 ⏎ push 20 ⏎ pop ⏎ peek. Implement push, pop and peek for a stack using a Python list.</em>
+  <span style="background:var(--data-blue)"></span><span style="background:var(--data-clay-soft)"></span><span style="background:var(--primary)"></span></div>`;
+const SPECS = [
+  ['Menu / popover', 'Keeps the page readable behind it.', (c) => `<div class="glass ${c}" style="position:relative;z-index:2;width:200px;padding:6px;border-radius:var(--radius-popover)">${['Profile', 'Settings', 'Sign out'].map((x) => `<div style="padding:8px 12px;border-radius:12px;font-size:14px">${x}</div>`).join('')}</div>`],
+  ['Tooltip', 'Dark glass in place of the black pill.', (c) => `<div class="glass-dark ${c}" style="position:relative;z-index:2;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:500">Lab · 2 due</div>`],
+  ['Toast', 'Floats over work without blocking it.', (c) => `<div class="glass ${c}" style="position:relative;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500"><span class="ok" style="width:20px;height:20px;border-radius:99px;background:var(--success)"></span>Code saved</div>`],
+  ['Tutor caption', 'Next to the orb, over whatever you are doing.', (c) => `<div style="position:relative;z-index:2;display:flex;gap:8px;align-items:flex-end"><div class="glass ${c}" style="max-width:200px;padding:10px 14px;border-radius:20px 20px 6px 20px;font-size:13.5px">Check the empty stack case.</div><div class="orb" style="--s:40px"></div></div>`],
+  ['Segmented lens', 'A small glass bead that springs between options.', (c) => `<div class="segmented" style="position:relative;z-index:2;background:color-mix(in oklab,var(--surface) 70%,transparent)"><span class="lens glass ${c}" style="width:92px"></span><button aria-pressed="true">This week</button><button>Month</button></div>`],
+  ['Header on scroll', 'Only after scrolling; identical to today at the top.', (c) => `<div class="glass ${c}" style="position:relative;z-index:2;width:86%;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:999px"><b style="font-weight:600">Today</b><span style="flex:1"></span><span class="avatar" style="width:34px;height:34px;font-size:12px">AK</span></div>`],
+];
+$('#sheet').innerHTML = SPECS.map(([name, why, html]) => `<div class="spec"><header><b>${name}</b></header><p class="why">${why}</p>
+  <div class="stage"><div><span class="label">Today</span>${backdrop}${html('solid')}</div><div><span class="label">Glass</span>${backdrop}${html('')}</div></div></div>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Liquid Glass sources: kept byte-for-byte (scripts/check-design.mjs checks their hashes).
+src/design/glass.css
+src/design/liquid-glass.ts
+src/routeTree.gen.ts
+dist

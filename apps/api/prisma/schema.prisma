@@ -1,0 +1,1393 @@
+// AI LAB — database schema. See docs/data-model.md for intent and invariants.
+// Change only through `pnpm db:migrate`.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum SystemRole {
+  INSTITUTION_ADMIN
+  DEPARTMENT_ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum ScopeType {
+  INSTITUTION
+  DEPARTMENT
+  COURSE
+}
+
+enum PeriodStatus {
+  PLANNED
+  ACTIVE
+  CLOSED
+  ARCHIVED
+}
+
+enum ProgramLevel {
+  CERTIFICATE
+  DIPLOMA
+  UNDERGRADUATE
+  POSTGRADUATE
+}
+
+enum AuthTokenPurpose {
+  INVITE
+  PASSWORD_RESET
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Which internal assessment scheme a course uses (packages/contracts/src/marks.ts).
+enum AssessmentKind {
+  THEORY
+  PRACTICAL
+}
+
+enum CourseStaffRole {
+  TEACHER
+  ASSISTANT
+}
+
+enum EnrolmentStatus {
+  ACTIVE
+  SUSPENDED
+  COMPLETED
+  WITHDRAWN
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+}
+
+enum ActivityType {
+  RESOURCE
+  ASSIGNMENT
+  EXPERIMENT
+  QUIZ
+}
+
+enum ResourceKind {
+  PAGE
+  URL
+  VIDEO
+  FILE
+}
+
+/// Which exam a question paper comes from.
+enum ExamKind {
+  INTERNAL
+  MODEL
+  END_SEMESTER
+  SUPPLEMENTARY
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  GRADING
+  GRADED
+  RELEASED
+  RETURNED
+}
+
+enum ReviewAction {
+  GRADE
+  RETURN
+}
+
+enum CodeStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  PASSED
+  FAILED
+}
+
+/// Where submitted lab code is: Code → Code review → Verified.
+enum LabStatus {
+  NOT_STARTED
+  SUBMITTED
+  IN_REVIEW
+  CORRECTION_REQUESTED
+  VERIFIED
+}
+
+enum LabReviewDecision {
+  COMMENT
+  CORRECTION
+  VERIFY
+}
+
+enum SessionKind {
+  LECTURE
+  LAB
+  TUTORIAL
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+// ───────────────────── Institution ──────────────────────
+
+model Institution {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  code      String   @unique
+  timezone  String   @default("Asia/Kolkata")
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  departments   Department[]
+  academicYears AcademicYear[]
+  users         User[]
+  courses       Course[]
+
+  @@map("institutions")
+}
+
+model Department {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  name          String
+  code          String
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution   Institution    @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  programs      Program[]
+  staffProfiles StaffProfile[]
+  courses       Course[]
+
+  @@unique([institutionId, code])
+  @@map("departments")
+}
+
+model Program {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  departmentId      String       @map("department_id") @db.Uuid
+  name              String
+  code              String
+  level             ProgramLevel
+  durationSemesters Int          @map("duration_semesters")
+  archivedAt        DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  batches    Batch[]
+
+  @@unique([departmentId, code])
+  @@map("programs")
+}
+
+model AcademicYear {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  institutionId String       @map("institution_id") @db.Uuid
+  label         String
+  startsOn      DateTime     @map("starts_on") @db.Date
+  endsOn        DateTime     @map("ends_on") @db.Date
+  status        PeriodStatus @default(PLANNED)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  semesters   Semester[]
+
+  @@unique([institutionId, label])
+  @@map("academic_years")
+}
+
+model Semester {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  academicYearId String       @map("academic_year_id") @db.Uuid
+  number         Int
+  label          String
+  startsOn       DateTime     @map("starts_on") @db.Date
+  endsOn         DateTime     @map("ends_on") @db.Date
+  status         PeriodStatus @default(PLANNED)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  courses      Course[]
+
+  @@unique([academicYearId, number])
+  @@map("semesters")
+}
+
+model Batch {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  programId       String    @map("program_id") @db.Uuid
+  label           String
+  section         String    @default("A")
+  currentSemester Int       @map("current_semester")
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  program  Program          @relation(fields: [programId], references: [id], onDelete: Restrict)
+  students StudentProfile[]
+
+  @@unique([programId, label, section])
+  @@map("batches")
+}
+
+// ─────────────────────── Identity ───────────────────────
+
+model User {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  institutionId   String     @map("institution_id") @db.Uuid
+  username        String
+  email           String
+  fullName        String     @map("full_name")
+  avatarUrl       String?    @map("avatar_url")
+  passwordHash    String?    @map("password_hash")
+  status          UserStatus @default(INVITED)
+  /// Bumped whenever roles/status change, so cached authorization can be invalidated.
+  authVersion     Int        @default(1) @map("auth_version")
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  /// The sign-in before the current one, shown to the user as "previous sign-in".
+  previousLoginAt DateTime?  @map("previous_login_at") @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution     Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  studentProfile  StudentProfile?
+  staffProfile    StaffProfile?
+  roleAssignments RoleAssignment[]    @relation("assignee")
+  rolesGranted    RoleAssignment[]    @relation("grantor")
+  sessions        UserSession[]
+  authTokens      AuthToken[]
+  resetCodes      PasswordResetCode[]
+
+  courseStaff       CourseStaff[]
+  enrolments        CourseEnrolment[]
+  completions       ActivityCompletion[]
+  submissions       Submission[]
+  submissionReviews SubmissionReview[]
+  codeWork          CodeWork[]
+  labSubmissions    LabSubmission[]
+  labReviews        LabReview[]
+  sessionsTaken     ClassSession[]
+  attendanceMarks   AttendanceMark[]
+  announcements     Announcement[]
+  notifications     Notification[]
+  files             StoredFile[]
+  assessmentMarks   AssessmentMark[]     @relation("markStudent")
+  marksEntered      AssessmentMark[]     @relation("markEnteredBy")
+  examsCreated      Exam[]
+  examAttempts      ExamAttempt[]
+  conversationsMade Conversation[]       @relation("conversationCreator")
+  conversationSeats ConversationMember[]
+  messagesSent      Message[]            @relation("messageSender")
+  messagesDeleted   Message[]            @relation("messageDeleter")
+  reactions         MessageReaction[]
+  integrityRuns     IntegrityRun[]       @relation("integrityRunBy")
+  integrityEntries  IntegrityEntry[]
+  integrityVerdicts IntegrityPair[]      @relation("integrityVerdictBy")
+
+  // Case-insensitive uniqueness is enforced by functional indexes in the migration.
+  @@unique([institutionId, username])
+  @@unique([institutionId, email])
+  @@map("users")
+}
+
+model StudentProfile {
+  userId         String  @id @map("user_id") @db.Uuid
+  registrationNo String  @map("registration_no")
+  institutionId  String  @map("institution_id") @db.Uuid
+  batchId        String? @map("batch_id") @db.Uuid
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  batch Batch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, registrationNo])
+  @@map("student_profiles")
+}
+
+model StaffProfile {
+  userId        String  @id @map("user_id") @db.Uuid
+  employeeNo    String  @map("employee_no")
+  institutionId String  @map("institution_id") @db.Uuid
+  departmentId  String? @map("department_id") @db.Uuid
+  designation   String?
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, employeeNo])
+  @@map("staff_profiles")
+}
+
+model RoleAssignment {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  role      SystemRole
+  scopeType ScopeType  @map("scope_type")
+  scopeId   String     @map("scope_id") @db.Uuid
+  grantedBy String?    @map("granted_by") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User  @relation("assignee", fields: [userId], references: [id], onDelete: Restrict)
+  grantor User? @relation("grantor", fields: [grantedBy], references: [id], onDelete: Restrict)
+
+  @@unique([userId, role, scopeType, scopeId])
+  @@index([userId])
+  @@map("role_assignments")
+}
+
+model UserSession {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  /// Sessions created by rotating the same login share a family; reuse of a rotated token revokes the family.
+  familyId         String    @map("family_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  userAgent        String?   @map("user_agent")
+  ip               String?
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt       DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  rotatedAt        DateTime? @map("rotated_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("user_sessions")
+}
+
+model AuthToken {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   AuthTokenPurpose
+  tokenHash String           @unique @map("token_hash")
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("auth_tokens")
+}
+
+/// One-time code e-mailed for "Forgot password". Only an HMAC of the code (keyed by a server secret) is stored.
+/// A verified code is exchanged for a short-lived AuthToken (PASSWORD_RESET) that allows setting the new password.
+model PasswordResetCode {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  codeHash   String    @map("code_hash")
+  /// Wrong guesses so far; the code locks at the limit.
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  /// Set when the code is verified, replaced by a newer code, or the password is reset.
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  ip         String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@map("password_reset_codes")
+}
+
+// ───────────────────────── Courses ─────────────────────────
+
+model Course {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  institutionId String         @map("institution_id") @db.Uuid
+  departmentId  String         @map("department_id") @db.Uuid
+  semesterId    String         @map("semester_id") @db.Uuid
+  code          String
+  title         String
+  description   String         @default("")
+  /// Course colour from the design system's tints (sage, lavender, blue, sand, clay).
+  tint          String         @default("sage")
+  credits       Int?
+  /// Theory (marks out of 50) or practical (out of 75); picks the marks scheme.
+  assessment    AssessmentKind @default(THEORY)
+  status        CourseStatus   @default(DRAFT)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  institution           Institution       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  department            Department        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  semester              Semester          @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  staff                 CourseStaff[]
+  enrolments            CourseEnrolment[]
+  sections              CourseSection[]
+  activities            Activity[]
+  classSessions         ClassSession[]
+  announcements         Announcement[]
+  questionPapers        QuestionPaper[]
+  marks                 AssessmentMark[]
+  exams                 Exam[]
+  conversations         Conversation[]
+  integrityRuns         IntegrityRun[]
+  /// Students of this course may message each other privately (teachers can turn it off).
+  studentDirectMessages Boolean           @default(true) @map("student_direct_messages")
+
+  @@unique([semesterId, code])
+  @@map("courses")
+}
+
+model CourseStaff {
+  courseId String          @map("course_id") @db.Uuid
+  userId   String          @map("user_id") @db.Uuid
+  role     CourseStaffRole @default(TEACHER)
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([courseId, userId])
+  @@index([userId])
+  @@map("course_staff")
+}
+
+model CourseEnrolment {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  courseId   String          @map("course_id") @db.Uuid
+  userId     String          @map("user_id") @db.Uuid
+  status     EnrolmentStatus @default(ACTIVE)
+  enrolledAt DateTime        @default(now()) @map("enrolled_at") @db.Timestamptz(3)
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([courseId, userId])
+  @@index([userId])
+  @@map("course_enrolments")
+}
+
+/// A module of a course. Can be scheduled (availableFrom) or locked until the previous module is completed.
+model CourseSection {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  courseId         String        @map("course_id") @db.Uuid
+  title            String
+  summary          String        @default("")
+  position         Int
+  status           ContentStatus @default(DRAFT)
+  availableFrom    DateTime?     @map("available_from") @db.Timestamptz(3)
+  requiresPrevious Boolean       @default(false) @map("requires_previous")
+
+  course     Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  activities Activity[]
+
+  @@unique([courseId, position])
+  @@map("course_sections")
+}
+
+/// Shared parent of resources, assignments, experiments and quizzes: ordering, visibility, completion.
+model Activity {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  courseId      String        @map("course_id") @db.Uuid
+  sectionId     String        @map("section_id") @db.Uuid
+  type          ActivityType
+  title         String
+  position      Int
+  status        ContentStatus @default(DRAFT)
+  availableFrom DateTime?     @map("available_from") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  course        Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  section       CourseSection        @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  resource      Resource?
+  assignment    Assignment?
+  experiment    Experiment?
+  completions   ActivityCompletion[]
+  integrityRuns IntegrityRun[]
+
+  @@unique([sectionId, position])
+  @@index([courseId])
+  @@map("activities")
+}
+
+model ActivityCompletion {
+  activityId  String   @map("activity_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([activityId, userId])
+  @@map("activity_completions")
+}
+
+model Resource {
+  activityId String       @id @map("activity_id") @db.Uuid
+  kind       ResourceKind
+  /// Markdown body for PAGE resources.
+  body       String?
+  url        String?
+  /// Approximate reading or watching time in minutes.
+  minutes    Int?
+  /// The PDF for FILE resources.
+  fileId     String?      @map("file_id") @db.Uuid
+
+  activity Activity    @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  file     StoredFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@map("resources")
+}
+
+/// A past exam paper for a course. Course-level reference material: not part of the module
+/// path and not counted in progress.
+model QuestionPaper {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  courseId        String        @map("course_id") @db.Uuid
+  title           String
+  kind            ExamKind
+  /// When the exam was held (date only).
+  heldOn          DateTime      @map("held_on") @db.Date
+  durationMinutes Int           @map("duration_minutes")
+  maxMarks        Int           @map("max_marks")
+  /// Markdown: instructions, parts and questions.
+  body            String
+  /// Optional link to the original scanned paper (PDF).
+  fileUrl         String?       @map("file_url")
+  /// The scanned original uploaded by the teacher (private storage).
+  fileId          String?       @map("file_id") @db.Uuid
+  status          ContentStatus @default(DRAFT)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  course Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  file   StoredFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([courseId, heldOn])
+  @@map("question_papers")
+}
+
+model Announcement {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  courseId    String    @map("course_id") @db.Uuid
+  authorId    String    @map("author_id") @db.Uuid
+  title       String
+  body        String
+  publishedAt DateTime  @default(now()) @map("published_at") @db.Timestamptz(3)
+  /// Set when the text is changed after posting; students see that it was edited.
+  editedAt    DateTime? @map("edited_at") @db.Timestamptz(3)
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([courseId, publishedAt])
+  @@map("announcements")
+}
+
+// ─────────────────────── Assignments ───────────────────────
+
+model Assignment {
+  activityId   String   @id @map("activity_id") @db.Uuid
+  instructions String
+  opensAt      DateTime @map("opens_at") @db.Timestamptz(3)
+  dueAt        DateTime @map("due_at") @db.Timestamptz(3)
+  /// Last moment a late submission is accepted. Equal to dueAt when late work is not allowed.
+  cutoffAt     DateTime @map("cutoff_at") @db.Timestamptz(3)
+  maxMarks     Int      @map("max_marks")
+  maxAttempts  Int      @default(1) @map("max_attempts")
+  /// e.g. { "penaltyPerDayPct": 10, "maxPenaltyPct": 50 }
+  latePolicy   Json     @default("{}") @map("late_policy")
+
+  /// The questions as a PDF, when the teacher uploaded one; `instructions` then holds an optional note.
+  questionFileId String? @map("question_file_id") @db.Uuid
+
+  activity     Activity     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  questionFile StoredFile?  @relation(fields: [questionFileId], references: [id], onDelete: Restrict)
+  submissions  Submission[]
+
+  @@map("assignments")
+}
+
+model Submission {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  assignmentId     String           @map("assignment_id") @db.Uuid
+  studentId        String           @map("student_id") @db.Uuid
+  status           SubmissionStatus @default(DRAFT)
+  /// Text of the next version, saved automatically while the student writes.
+  draftBody        String           @default("") @map("draft_body")
+  draftSavedAt     DateTime?        @map("draft_saved_at") @db.Timestamptz(3)
+  currentVersionNo Int              @default(0) @map("current_version_no")
+  lastSubmittedAt  DateTime?        @map("last_submitted_at") @db.Timestamptz(3)
+
+  assignment Assignment          @relation(fields: [assignmentId], references: [activityId], onDelete: Cascade)
+  student    User                @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  versions   SubmissionVersion[]
+  reviews    SubmissionReview[]
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+  @@map("submissions")
+}
+
+/// Immutable once written. The student may delete the latest one (and its PDF) while no one has
+/// reviewed it (StudentService.withdraw); nothing else removes a version.
+model SubmissionVersion {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  submissionId String   @map("submission_id") @db.Uuid
+  versionNo    Int      @map("version_no")
+  textBody     String   @map("text_body")
+  /// The student's work as a PDF, when they uploaded one (textBody may then be empty).
+  fileId       String?  @map("file_id") @db.Uuid
+  late         Boolean  @default(false)
+  submittedAt  DateTime @default(now()) @map("submitted_at") @db.Timestamptz(3)
+
+  submission Submission         @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  file       StoredFile?        @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  reviews    SubmissionReview[]
+
+  @@unique([submissionId, versionNo])
+  @@map("submission_versions")
+}
+
+/// Append-only. Students see score and feedback only after releasedAt.
+model SubmissionReview {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  submissionId String       @map("submission_id") @db.Uuid
+  versionId    String       @map("version_id") @db.Uuid
+  reviewerId   String       @map("reviewer_id") @db.Uuid
+  action       ReviewAction
+  score        Decimal?     @db.Decimal(6, 2)
+  feedback     String       @default("")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  releasedAt   DateTime?    @map("released_at") @db.Timestamptz(3)
+
+  submission Submission        @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  version    SubmissionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  reviewer   User              @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([submissionId])
+  @@map("submission_reviews")
+}
+
+// ─────────────────────── Files ───────────────────────
+
+/// What an uploaded file is for; decides who may upload it and where it can be attached.
+enum FilePurpose {
+  ASSIGNMENT_QUESTION
+  SUBMISSION
+  /// Course notes uploaded as a PDF (a FILE resource).
+  NOTE
+  /// The scanned original of a past question paper.
+  QUESTION_PAPER
+  /// Attached to a chat message (a PDF or a picture).
+  MESSAGE
+}
+
+/// A file in object storage. The bytes live in the bucket under `storageKey`; this row is
+/// the only way to reach them (GET /v1/files/:id checks access). Immutable once written.
+model StoredFile {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  purpose      FilePurpose
+  storageKey   String      @unique @map("storage_key")
+  filename     String
+  contentType  String      @map("content_type")
+  sizeBytes    Int         @map("size_bytes")
+  sha256       String
+  uploadedById String      @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  uploadedBy         User                @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  assignments        Assignment[]
+  submissionVersions SubmissionVersion[]
+  resources          Resource[]
+  questionPapers     QuestionPaper[]
+  messageAttachments MessageAttachment[]
+
+  @@index([uploadedById])
+  @@map("stored_files")
+}
+
+// ─────────────────────── Laboratory ───────────────────────
+
+model Experiment {
+  activityId     String   @id @map("activity_id") @db.Uuid
+  number         Int
+  aim            String
+  theory         String
+  algorithm      String
+  expectedOutput String   @map("expected_output")
+  language       String   @default("python")
+  starterCode    String   @default("") @map("starter_code")
+  dueAt          DateTime @map("due_at") @db.Timestamptz(3)
+  maxMarks       Int      @map("max_marks")
+  /// [{ "q": "...", "a": "..." }] — viva practice in the AI tutor.
+  vivaQuestions  Json     @default("[]") @map("viva_questions")
+  /// [{ "q": "...", "options": ["..."], "answer": 0, "why": "..." }] — practice quiz, not graded.
+  practiceQuiz   Json     @default("[]") @map("practice_quiz")
+
+  activity       Activity        @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  testCases      TestCase[]
+  codeWork       CodeWork[]
+  labSubmissions LabSubmission[]
+
+  @@map("experiments")
+}
+
+/// Hidden test cases are never sent to students.
+model TestCase {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  experimentId   String  @map("experiment_id") @db.Uuid
+  position       Int
+  input          String  @default("")
+  expectedOutput String  @map("expected_output")
+  hidden         Boolean @default(false)
+
+  experiment Experiment @relation(fields: [experimentId], references: [activityId], onDelete: Cascade)
+
+  @@unique([experimentId, position])
+  @@map("test_cases")
+}
+
+/// The student's code for an experiment: saved to the server as they type (the code stage).
+model CodeWork {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  experimentId  String     @map("experiment_id") @db.Uuid
+  studentId     String     @map("student_id") @db.Uuid
+  code          String     @default("")
+  status        CodeStatus @default(NOT_STARTED)
+  submittedCode String?    @map("submitted_code")
+  submittedAt   DateTime?  @map("submitted_at") @db.Timestamptz(3)
+  /// Test results of the last run: [{ position, passed, hidden }]
+  lastResults   Json?      @map("last_results")
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  experiment Experiment @relation(fields: [experimentId], references: [activityId], onDelete: Cascade)
+  student    User       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([experimentId, studentId])
+  @@index([studentId])
+  @@map("code_work")
+}
+
+/// A student's code for an experiment, sent to the teacher: reviewed, corrected if asked, then verified.
+model LabSubmission {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  experimentId     String    @map("experiment_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  status           LabStatus @default(NOT_STARTED)
+  currentVersionNo Int       @default(0) @map("current_version_no")
+  marks            Int?
+  verifiedAt       DateTime? @map("verified_at") @db.Timestamptz(3)
+
+  experiment Experiment             @relation(fields: [experimentId], references: [activityId], onDelete: Cascade)
+  student    User                   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  versions   LabSubmissionVersion[]
+  reviews    LabReview[]
+
+  @@unique([experimentId, studentId])
+  @@index([studentId])
+  @@map("lab_submissions")
+}
+
+/// The code as submitted. Immutable once written; a resubmission after a correction is a new version.
+model LabSubmissionVersion {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  labSubmissionId String   @map("lab_submission_id") @db.Uuid
+  versionNo       Int      @map("version_no")
+  code            String
+  submittedAt     DateTime @default(now()) @map("submitted_at") @db.Timestamptz(3)
+
+  labSubmission LabSubmission @relation(fields: [labSubmissionId], references: [id], onDelete: Cascade)
+  reviews       LabReview[]
+
+  @@unique([labSubmissionId, versionNo])
+  @@map("lab_submission_versions")
+}
+
+/// The teacher's review of one submitted version. Append-only.
+model LabReview {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  labSubmissionId String            @map("lab_submission_id") @db.Uuid
+  versionId       String            @map("version_id") @db.Uuid
+  reviewerId      String            @map("reviewer_id") @db.Uuid
+  decision        LabReviewDecision
+  comment         String            @default("")
+  marks           Int?
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  labSubmission LabSubmission        @relation(fields: [labSubmissionId], references: [id], onDelete: Cascade)
+  version       LabSubmissionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  reviewer      User                 @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([labSubmissionId])
+  @@map("lab_reviews")
+}
+
+// ─────────────────────── Attendance ───────────────────────
+
+/// A scheduled lecture, lab or tutorial. Attendance is taken against it.
+/// One internal-assessment mark: a student's mark for one component of the course's scheme.
+/// Averages and totals are never stored; they are worked out from these (computeMarks).
+model AssessmentMark {
+  courseId    String   @map("course_id") @db.Uuid
+  studentId   String   @map("student_id") @db.Uuid
+  /// A component key from the course's scheme, e.g. test1, labWork, attendance (override).
+  component   String
+  marks       Decimal  @db.Decimal(5, 2)
+  updatedById String   @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student   User   @relation("markStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  updatedBy User   @relation("markEnteredBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@id([courseId, studentId, component])
+  @@index([studentId])
+  @@map("assessment_marks")
+}
+
+model ClassSession {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  courseId  String      @map("course_id") @db.Uuid
+  kind      SessionKind
+  title     String      @default("")
+  room      String      @default("")
+  startsAt  DateTime    @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime    @map("ends_at") @db.Timestamptz(3)
+  takenAt   DateTime?   @map("taken_at") @db.Timestamptz(3)
+  takenById String?     @map("taken_by_id") @db.Uuid
+
+  course  Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  takenBy User?            @relation(fields: [takenById], references: [id], onDelete: Restrict)
+  marks   AttendanceMark[]
+
+  @@index([courseId, startsAt])
+  @@map("class_sessions")
+}
+
+model AttendanceMark {
+  sessionId String           @map("session_id") @db.Uuid
+  studentId String           @map("student_id") @db.Uuid
+  status    AttendanceStatus
+  markedAt  DateTime         @default(now()) @map("marked_at") @db.Timestamptz(3)
+
+  session ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student User         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@id([sessionId, studentId])
+  @@index([studentId])
+  @@map("attendance_marks")
+}
+
+// ───────────────────── Notifications ──────────────────────
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  /// assignment, resource, deadline, feedback, marks, announcement, attendance, verified, correction, ai_feedback, exam
+  type      String
+  title     String
+  body      String    @default("")
+  /// In-app route this notification opens.
+  link      String?
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+// ───────────────────────── Exams ─────────────────────────
+// Online, proctored exams (docs/data-model.md "Exams"). The server owns the clock: each attempt
+// has a deadline (start + duration, never past the exam's close), saves after it are refused,
+// and an expired attempt is closed by the server even if the browser is gone. The answer key
+// never leaves the teacher endpoints.
+
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+  RESULTS_RELEASED
+}
+
+enum ExamQuestionType {
+  SINGLE
+  MULTIPLE
+  TRUE_FALSE
+  SHORT
+  NUMERIC
+  CODE
+}
+
+enum ViolationAction {
+  AUTO_SUBMIT
+  WARN
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+enum SubmitReason {
+  STUDENT
+  TIME
+  VIOLATIONS
+}
+
+model Exam {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  courseId         String          @map("course_id") @db.Uuid
+  title            String
+  instructions     String          @default("")
+  opensAt          DateTime        @map("opens_at") @db.Timestamptz(3)
+  closesAt         DateTime        @map("closes_at") @db.Timestamptz(3)
+  durationMinutes  Int             @map("duration_minutes")
+  /// Counted violations allowed before `violationAction` applies.
+  maxViolations    Int             @default(3) @map("max_violations")
+  violationAction  ViolationAction @default(AUTO_SUBMIT) @map("violation_action")
+  shuffleQuestions Boolean         @default(true) @map("shuffle_questions")
+  shuffleOptions   Boolean         @default(true) @map("shuffle_options")
+  /// The marks-scheme component (e.g. test1) the score is written to on release.
+  marksComponent   String?         @map("marks_component")
+  status           ExamStatus      @default(DRAFT)
+  publishedAt      DateTime?       @map("published_at") @db.Timestamptz(3)
+  releasedAt       DateTime?       @map("released_at") @db.Timestamptz(3)
+  createdById      String          @map("created_by_id") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  questions ExamQuestion[]
+  attempts  ExamAttempt[]
+
+  @@index([courseId, opensAt])
+  @@map("exams")
+}
+
+model ExamQuestion {
+  id       String           @id @default(uuid(7)) @db.Uuid
+  examId   String           @map("exam_id") @db.Uuid
+  position Int
+  type     ExamQuestionType
+  prompt   String
+  /// Choice texts for SINGLE / MULTIPLE (string[]); empty otherwise.
+  options  Json             @default("[]")
+  /// The key, by type: SINGLE {choice}, MULTIPLE {choices}, TRUE_FALSE {value},
+  /// NUMERIC {value, tolerance}, SHORT {accepted: string[]} (optional); CODE none.
+  answer   Json?
+  marks    Decimal          @db.Decimal(5, 2)
+  /// Language label for CODE questions (display only).
+  language String?
+
+  exam    Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers ExamAnswer[]
+
+  @@index([examId, position])
+  @@map("exam_questions")
+}
+
+model ExamAttempt {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  examId         String        @map("exam_id") @db.Uuid
+  studentId      String        @map("student_id") @db.Uuid
+  status         AttemptStatus @default(IN_PROGRESS)
+  startedAt      DateTime      @default(now()) @map("started_at") @db.Timestamptz(3)
+  deadlineAt     DateTime      @map("deadline_at") @db.Timestamptz(3)
+  submittedAt    DateTime?     @map("submitted_at") @db.Timestamptz(3)
+  submitReason   SubmitReason? @map("submit_reason")
+  violationCount Int           @default(0) @map("violation_count")
+  /// The one browser tab allowed to work on the attempt; a new tab takes over and the old one locks.
+  sessionKey     String        @map("session_key")
+  lastSeenAt     DateTime      @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// This student's question order (ids) and option orders ({questionId: number[]}).
+  questionOrder  Json          @map("question_order")
+  optionOrder    Json          @default("{}") @map("option_order")
+  /// Sum of awarded (or automatic) marks; kept current as answers are graded.
+  score          Decimal?      @db.Decimal(6, 2)
+
+  exam    Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student User         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  answers ExamAnswer[]
+  events  ExamEvent[]
+
+  @@unique([examId, studentId])
+  @@index([studentId])
+  @@index([status, deadlineAt])
+  @@map("exam_attempts")
+}
+
+model ExamAnswer {
+  attemptId    String    @map("attempt_id") @db.Uuid
+  questionId   String    @map("question_id") @db.Uuid
+  /// By type: SINGLE {choice}, MULTIPLE {choices}, TRUE_FALSE {value}, NUMERIC {value},
+  /// SHORT / CODE {text}. Choices are original option indexes, so shuffling is display only.
+  response     Json
+  savedAt      DateTime  @default(now()) @map("saved_at") @db.Timestamptz(3)
+  /// Marked by the server for objective questions; null when a teacher must decide.
+  autoMarks    Decimal?  @map("auto_marks") @db.Decimal(5, 2)
+  /// The teacher's marks; override autoMarks when set.
+  awardedMarks Decimal?  @map("awarded_marks") @db.Decimal(5, 2)
+  feedback     String?
+  gradedById   String?   @map("graded_by_id") @db.Uuid
+  gradedAt     DateTime? @map("graded_at") @db.Timestamptz(3)
+
+  attempt  ExamAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question ExamQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, questionId])
+  @@map("exam_answers")
+}
+
+/// Append-only proctoring log: what the browser reported (and the server noticed) during an
+/// attempt, stamped with the server's time.
+model ExamEvent {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  attemptId String    @map("attempt_id") @db.Uuid
+  type      String
+  /// Whether it counted toward the violation limit.
+  counted   Boolean   @default(false)
+  at        DateTime  @default(now()) @db.Timestamptz(3)
+  clientAt  DateTime? @map("client_at") @db.Timestamptz(3)
+  detail    Json      @default("{}")
+
+  attempt ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId, at])
+  @@map("exam_events")
+}
+
+// ─────────────────── Supporting services ───────────────────
+
+/// Append-only. The application role has INSERT/SELECT only (see migration).
+model AuditEvent {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  institutionId String?  @map("institution_id") @db.Uuid
+  actorId       String?  @map("actor_id") @db.Uuid
+  action        String
+  entityType    String   @map("entity_type")
+  entityId      String?  @map("entity_id")
+  before        Json?
+  after         Json?
+  reason        String?
+  ip            String?
+  traceId       String?  @map("trace_id")
+  at            DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([at])
+  @@map("audit_events")
+}
+
+/// Transactional outbox: written in the same transaction as the domain change.
+model OutboxEvent {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  type          String
+  aggregateType String    @map("aggregate_type")
+  aggregateId   String    @map("aggregate_id")
+  payload       Json
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz(3)
+
+  @@index([processedAt, createdAt])
+  @@map("outbox_events")
+}
+
+model IdempotencyKey {
+  key          String   @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  route        String
+  statusCode   Int      @map("status_code")
+  responseBody Json     @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}
+
+// ─────────────────────── Messages ───────────────────────
+// Private chats, teacher-made groups and one channel per course (docs/data-model.md "Messages").
+// Who may talk to whom is decided by shared courses at the moment of each request, so a student
+// who leaves a course loses its channel and its private chats with classmates at once.
+
+enum ConversationKind {
+  /// Two people.
+  DIRECT
+  /// Made by a teacher; invite-only or open to a course's students.
+  GROUP
+  /// One per published course: its teachers and active students, kept in step automatically.
+  CLASS
+}
+
+enum ConversationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum PostingPolicy {
+  EVERYONE
+  /// Only teachers (and the group's owner and admins) may post: an announcement channel.
+  STAFF
+}
+
+model Conversation {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  institutionId String           @map("institution_id") @db.Uuid
+  kind          ConversationKind
+  title         String?
+  description   String           @default("")
+  /// The course of a class channel, or the course a group belongs to (optional).
+  courseId      String?          @map("course_id") @db.Uuid
+  /// Sorted "userA:userB" for a private chat, so each pair has exactly one.
+  directKey     String?          @unique @map("direct_key")
+  /// Open groups can be joined by any active student of their course.
+  open          Boolean          @default(false)
+  posting       PostingPolicy    @default(EVERYONE)
+  createdById   String?          @map("created_by_id") @db.Uuid
+  lastMessageAt DateTime?        @map("last_message_at") @db.Timestamptz(3)
+  archivedAt    DateTime?        @map("archived_at") @db.Timestamptz(3)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  course    Course?              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy User?                @relation("conversationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  members   ConversationMember[]
+  messages  Message[]
+
+  @@index([institutionId, kind])
+  @@index([courseId])
+  @@map("conversations")
+}
+
+/// A seat in a conversation and that person's own view of it (read position, pin, mute).
+/// Class channels get a seat the first time someone opens their inbox; access is still
+/// checked against the course every time.
+model ConversationMember {
+  conversationId String           @map("conversation_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  role           ConversationRole @default(MEMBER)
+  joinedAt       DateTime         @default(now()) @map("joined_at") @db.Timestamptz(3)
+  /// Set when someone leaves or is removed: they see nothing more of the conversation.
+  leftAt         DateTime?        @map("left_at") @db.Timestamptz(3)
+  lastReadAt     DateTime?        @map("last_read_at") @db.Timestamptz(3)
+  pinned         Boolean          @default(false)
+  muted          Boolean          @default(false)
+  /// Hidden from the inbox until a new message arrives.
+  hidden         Boolean          @default(false)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+model Message {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  /// Null for system lines ("Rahul added Aditya").
+  senderId       String?   @map("sender_id") @db.Uuid
+  body           String    @default("")
+  replyToId      String?   @map("reply_to_id") @db.Uuid
+  /// System lines: joined, left, added, removed, renamed, settings.
+  system         Boolean   @default(false)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  editedAt       DateTime? @map("edited_at") @db.Timestamptz(3)
+  /// Removed messages keep their row (and audit trail) but show "Message removed".
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById    String?   @map("deleted_by_id") @db.Uuid
+
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?               @relation("messageSender", fields: [senderId], references: [id], onDelete: Restrict)
+  deletedBy    User?               @relation("messageDeleter", fields: [deletedById], references: [id], onDelete: Restrict)
+  replyTo      Message?            @relation("replies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]           @relation("replies")
+  attachments  MessageAttachment[]
+  reactions    MessageReaction[]
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model MessageAttachment {
+  messageId String @map("message_id") @db.Uuid
+  fileId    String @map("file_id") @db.Uuid
+  position  Int    @default(0)
+
+  message Message    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  file    StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@id([messageId, fileId])
+  @@index([fileId])
+  @@map("message_attachments")
+}
+
+model MessageReaction {
+  messageId String   @map("message_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  emoji     String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([messageId, userId, emoji])
+  @@map("message_reactions")
+}
+
+// ─────────────────────── Code similarity (integrity) ───────────────────────
+
+/// What a similarity check compares: lab code (an experiment) or assignment text.
+enum IntegritySource {
+  LAB
+  ASSIGNMENT
+}
+
+enum IntegrityRunStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// How a pair matched: identical after removing comments and spacing, identical after
+/// renaming identifiers and literals, or sharing copied regions.
+enum IntegrityMatchKind {
+  EXACT
+  RENAMED
+  PARTIAL
+}
+
+/// The teacher's call on a flagged pair. Never shown to students.
+enum IntegrityVerdict {
+  PENDING
+  DISMISSED
+  CONFIRMED
+  NEEDS_TALK
+}
+
+/// One similarity check over every student's latest submission for one task. Kept as history:
+/// a new run never changes an old one.
+model IntegrityRun {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  courseId      String             @map("course_id") @db.Uuid
+  /// The experiment's or assignment's activity.
+  activityId    String             @map("activity_id") @db.Uuid
+  source        IntegritySource
+  status        IntegrityRunStatus @default(RUNNING)
+  /// 0–100 while running.
+  progress      Int                @default(0)
+  /// Pairs compared (n·(n−1)/2 of the included submissions).
+  pairsCompared Int                @default(0) @map("pairs_compared")
+  error         String?
+  startedById   String             @map("started_by_id") @db.Uuid
+  startedAt     DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt    DateTime?          @map("finished_at") @db.Timestamptz(3)
+
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  activity  Activity         @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  startedBy User             @relation("integrityRunBy", fields: [startedById], references: [id], onDelete: Restrict)
+  entries   IntegrityEntry[]
+  pairs     IntegrityPair[]
+
+  @@index([activityId, startedAt])
+  @@index([courseId])
+  @@map("integrity_runs")
+}
+
+/// One student's submission as the run saw it. `versionId` is a LabSubmissionVersion or a
+/// SubmissionVersion (by the run's source); both are immutable, so the code can be shown later.
+model IntegrityEntry {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  runId     String  @map("run_id") @db.Uuid
+  studentId String  @map("student_id") @db.Uuid
+  versionId String  @map("version_id") @db.Uuid
+  /// Tokens left after comments, spacing and starter code are removed.
+  tokens    Int
+  lines     Int
+  /// Why it was left out of the comparison: SHORT (too little own code) or EMPTY.
+  skipped   String?
+
+  run     IntegrityRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  student User            @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  pairsA  IntegrityPair[] @relation("pairA")
+  pairsB  IntegrityPair[] @relation("pairB")
+
+  @@unique([runId, studentId])
+  @@map("integrity_entries")
+}
+
+/// Two submissions that share enough code to look at. Pairs under the reporting floor are not stored.
+model IntegrityPair {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  runId         String             @map("run_id") @db.Uuid
+  aId           String             @map("a_id") @db.Uuid
+  bId           String             @map("b_id") @db.Uuid
+  /// 0–100: matched tokens over both submissions' own tokens (2·m / (a+b)).
+  score         Int
+  /// Share of each side's own tokens found in the other, 0–100.
+  coverageA     Int                @map("coverage_a")
+  coverageB     Int                @map("coverage_b")
+  kind          IntegrityMatchKind
+  matchedTokens Int                @map("matched_tokens")
+  longestRun    Int                @map("longest_run")
+  verdict       IntegrityVerdict   @default(PENDING)
+  note          String             @default("")
+  verdictById   String?            @map("verdict_by_id") @db.Uuid
+  verdictAt     DateTime?          @map("verdict_at") @db.Timestamptz(3)
+
+  run       IntegrityRun      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  a         IntegrityEntry    @relation("pairA", fields: [aId], references: [id], onDelete: Cascade)
+  b         IntegrityEntry    @relation("pairB", fields: [bId], references: [id], onDelete: Cascade)
+  verdictBy User?             @relation("integrityVerdictBy", fields: [verdictById], references: [id], onDelete: Restrict)
+  regions   IntegrityRegion[]
+
+  @@unique([runId, aId, bId])
+  @@index([runId, score])
+  @@map("integrity_pairs")
+}
+
+/// One copied stretch: 1-based, inclusive line ranges on each side.
+model IntegrityRegion {
+  id     String @id @default(uuid(7)) @db.Uuid
+  pairId String @map("pair_id") @db.Uuid
+  aStart Int    @map("a_start")
+  aEnd   Int    @map("a_end")
+  bStart Int    @map("b_start")
+  bEnd   Int    @map("b_end")
+  tokens Int
+
+  pair IntegrityPair @relation(fields: [pairId], references: [id], onDelete: Cascade)
+
+  @@index([pairId])
+  @@map("integrity_regions")
+}

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI LAB, direction B: Instrument</title>
+<meta name="description" content="Design direction B for AI LAB: the student Today screen as a precision lab instrument.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · idea: "the student's semester as a precision lab instrument on their bench"
+ * paper: oklch(0.915 0.006 85) · accent: oklch(0.67 0.2 42) · display: Doto · body: Switzer
+ * nav: device header with mode keys · signature: the dot-matrix deadline display and the course level meters · states: full
+ * axes: light/mono-display/warm · posture: tactile · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E5 S5 R4 V5 · weakest: R, instrument styling can tip into costume; every display shows a real figure, nothing is a fake knob */
+/* Hallmark · waive 26b · no control on this one-screen comp can be disabled · the disabled state is specified in DESIGN.md once a direction is chosen */
+:root {
+  --color-paper: oklch(0.915 0.006 85); --color-paper-2: oklch(0.955 0.004 85); --color-paper-3: oklch(0.88 0.007 85);
+  --color-ink: oklch(0.2 0.01 80); --color-ink-2: oklch(0.38 0.01 80); --color-muted: oklch(0.48 0.01 80);
+  --color-rule: oklch(0.82 0.008 85); --color-edge-light: oklch(1 0 0 / 0.9); --color-edge-dark: oklch(0.2 0.01 80 / 0.14);
+  --color-screen: oklch(0.17 0.008 80); --color-screen-2: oklch(0.22 0.01 80); --color-screen-ink: oklch(0.9 0.01 80); --color-screen-dim: oklch(0.55 0.01 80);
+  --color-accent: oklch(0.67 0.2 42); --color-accent-hi: oklch(0.78 0.17 55); --color-accent-ink: oklch(0.16 0.01 60); --color-focus: oklch(0.67 0.2 42);
+  --color-ok: oklch(0.78 0.18 145); --color-ok-ink: oklch(0.45 0.13 145); --color-warn: oklch(0.67 0.2 42); --color-off: oklch(0.3 0.01 80);
+  --font-display: "Doto", ui-monospace, monospace; --font-body: "Switzer", ui-sans-serif, system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
+  --radius-control: 10px; --radius-card: 18px; --radius-screen: 10px; --radius-pill: 999px;
+  --dur-micro: 90ms; --dur-short: 200ms; --dur-long: 1200ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-module: 0 1px 0 var(--color-edge-light) inset, 0 -1px 0 var(--color-edge-dark) inset, 0 1px 2px oklch(0.2 0.01 80 / 0.08), 0 12px 32px -12px oklch(0.2 0.01 80 / 0.18);
+  --tint-1: oklch(0.2 0.01 80 / 0.12); --shade-300: oklch(0 0 0 / 0.3); --shade-600: oklch(0 0 0 / 0.6); --shade-500: oklch(0 0 0 / 0.5); --veil-25: oklch(1 0 0 / 0.025); --tint-2: oklch(0.78 0.17 55 / 0.55); --tint-3: oklch(0.78 0.17 55 / 0.9); --veil-350: oklch(1 0 0 / 0.35); --tint-4: oklch(0.45 0.17 40); --tint-5: oklch(0.67 0.2 42 / 0.6); --tint-6: oklch(0.2 0.01 80 / 0.25); --tint-7: oklch(0.78 0.18 145 / 0.7); --tint-8: oklch(0.78 0.17 55 / 0.7); --tint-9: oklch(0.2 0.01 80 / 0.15); --tint-10: oklch(0.78 0.17 55 / 0.6);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+html { scrollbar-color: var(--color-muted) var(--color-paper); }
+textarea { caret-color: var(--color-accent); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: var(--space-lg) var(--space-xl) var(--space-2xl); }
+
+/* Header */
+.head { display: flex; align-items: center; gap: var(--space-lg); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-card); background: var(--color-paper-2); box-shadow: var(--shadow-module); margin-bottom: var(--space-lg); }
+.logo { display: flex; align-items: baseline; gap: var(--space-xs); font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; }
+.logo b { font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; color: var(--color-accent); }
+.modes { display: flex; gap: var(--space-2xs); padding: var(--space-2xs); border-radius: 14px; background: var(--color-paper-3); box-shadow: inset 0 1px 2px var(--tint-1); }
+.modes a { height: 36px; display: inline-flex; align-items: center; padding: 0 var(--space-md); border-radius: var(--radius-control); color: var(--color-ink-2); text-decoration: none; font-weight: 500; font-size: 0.92rem; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.modes a:hover { color: var(--color-ink); }
+.modes a[aria-current="page"] { background: var(--color-paper-2); color: var(--color-ink); box-shadow: var(--shadow-module); }
+.head .spacer { flex: 1; }
+.status { display: flex; gap: var(--space-md); font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-ink-2); }
+.led { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.led i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-ok); box-shadow: 0 0 6px var(--color-ok), inset 0 -1px 1px var(--shade-300); }
+.led.wait i { background: var(--color-accent); box-shadow: 0 0 6px var(--color-accent); }
+.user { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; background: var(--color-ink); color: var(--color-paper-2); }
+
+/* Grid of modules */
+.bench { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-lg); }
+.mod { background: var(--color-paper-2); border-radius: var(--radius-card); box-shadow: var(--shadow-module); padding: var(--space-lg); position: relative; }
+.mod > h2, .mh h2 { font-size: 0.95rem; font-weight: 600; }
+.mh { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.mh span { font-size: 0.85rem; color: var(--color-muted); }
+.c-8 { grid-column: span 8; } .c-4 { grid-column: span 4; } .c-5 { grid-column: span 5; } .c-7 { grid-column: span 7; } .c-6 { grid-column: span 6; } .c-3 { grid-column: span 3; }
+
+/* The display */
+.screen { background: var(--color-screen); border-radius: var(--radius-screen); color: var(--color-screen-ink); padding: var(--space-lg) var(--space-xl); position: relative; overflow: hidden;
+  box-shadow: inset 0 2px 6px var(--shade-600), inset 0 0 0 1px var(--shade-500), 0 1px 0 var(--color-edge-light); }
+.screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, var(--veil-25) 0 1px, transparent 1px 3px); }
+.screen .row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.8rem; color: var(--color-screen-dim); }
+.screen .row b { color: var(--color-accent-hi); font-weight: 500; }
+.dots { font-family: var(--font-display); font-weight: 900; font-size: clamp(3rem, 6.4vw, 7.25rem); line-height: 0.95; color: var(--color-accent-hi); text-shadow: 0 0 18px var(--tint-2), 0 0 2px var(--tint-3); margin: var(--space-md) 0 var(--space-xs); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; white-space: nowrap; }
+.dots { display: flex; align-items: flex-start; }
+.dots .g { display: grid; }
+.dots small { font-family: var(--font-body); font-weight: 400; font-size: 0.8rem; color: var(--color-screen-dim); text-shadow: none; letter-spacing: 0; margin-top: var(--space-xs); }
+.dots .colon { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
+.units { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-screen-dim); max-width: 760px; }
+.what { margin-top: var(--space-lg); display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); flex-wrap: wrap; }
+.what h1 { font-family: var(--font-body); font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+.what p { color: var(--color-ink-2); margin-top: var(--space-2xs); }
+.keys { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.key { display: inline-flex; align-items: center; gap: var(--space-xs); height: 52px; padding: 0 var(--space-lg); border-radius: 12px; border: 0; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.key-primary { background: var(--color-accent); color: var(--color-accent-ink); box-shadow: inset 0 1px 0 var(--veil-350), inset 0 -3px 0 var(--tint-4), 0 4px 0 var(--tint-4), 0 10px 20px -6px var(--tint-5); }
+.key-primary:hover { background: var(--color-accent-hi); }
+.key-primary:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--veil-350), inset 0 -2px 0 var(--tint-4), 0 1px 0 var(--tint-4), 0 4px 10px -6px var(--tint-5); }
+.key-plain { background: var(--color-paper-2); color: var(--color-ink); box-shadow: inset 0 1px 0 var(--color-edge-light), inset 0 -3px 0 var(--color-rule), 0 4px 0 var(--color-rule), 0 10px 20px -8px var(--tint-6); }
+.key-plain:hover { background: var(--color-paper); }
+.key-plain:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--color-edge-light), inset 0 -2px 0 var(--color-rule), 0 1px 0 var(--color-rule); }
+.key kbd { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.75; border: 1px solid currentColor; border-radius: 5px; padding: 0 var(--space-2xs); }
+
+/* Level meters */
+.meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); height: calc(100% - 40px); }
+.meter { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-xs); justify-items: center; }
+.meter .val { font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; line-height: 1; }
+.meter .seg { display: flex; flex-direction: column-reverse; gap: var(--space-2xs); width: 100%; max-width: 56px; padding: var(--space-xs); border-radius: 10px; background: var(--color-screen); box-shadow: inset 0 2px 4px var(--shade-600); }
+.meter .seg i { flex: 1; min-height: 10px; border-radius: 2px; background: var(--color-off); transition: background-color 0s; }
+.meter .seg i.on { background: var(--color-ok); box-shadow: 0 0 8px var(--tint-7); }
+.meter .seg i.on.hot { background: var(--color-accent-hi); box-shadow: 0 0 8px var(--tint-8); }
+.meter .code { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; }
+
+/* Scope */
+.scope { height: 220px; padding: 0; }
+.scope canvas { width: 100%; height: 100%; display: block; }
+.scope .row { position: absolute; left: var(--space-md); right: var(--space-md); top: var(--space-sm); z-index: 1; }
+.scope .axis { position: absolute; left: var(--space-md); right: var(--space-md); bottom: var(--space-xs); display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-screen-dim); z-index: 1; }
+
+/* Record pipeline */
+.pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2xs); padding: var(--space-2xs); border-radius: 14px; background: var(--color-paper-3); box-shadow: inset 0 1px 3px var(--tint-9); }
+.pipe div { height: 64px; border-radius: var(--radius-control); display: grid; align-content: center; padding: 0 var(--space-sm); font-size: 0.85rem; color: var(--color-muted); }
+.pipe div b { display: block; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500; }
+.pipe .done { color: var(--color-ok-ink); }
+.pipe .now { background: var(--color-paper-2); color: var(--color-ink); box-shadow: var(--shadow-module); }
+.pipe .now b { color: var(--color-accent); }
+.feedback { margin-top: var(--space-md); display: grid; grid-template-columns: 4px minmax(0, 1fr); gap: var(--space-md); }
+.feedback i { border-radius: 2px; background: var(--color-accent); }
+.feedback p { font-size: 0.95rem; }
+.feedback small { display: block; color: var(--color-muted); font-size: 0.82rem; margin-bottom: var(--space-2xs); }
+
+/* Schedule */
+.sched { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.sched li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--space-sm); align-items: center; padding: var(--space-sm); border-radius: var(--radius-control); background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.sched .t { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; }
+.sched b { font-weight: 600; display: block; font-size: 0.95rem; }
+.sched small { color: var(--color-muted); font-size: 0.82rem; }
+.sched .live { background: var(--color-screen); color: var(--color-screen-ink); box-shadow: inset 0 2px 4px var(--shade-500); }
+.sched .live .t { color: var(--color-accent-hi); text-shadow: 0 0 10px var(--tint-10); }
+.sched .live small { color: var(--color-screen-dim); }
+.tag { font-family: var(--font-body); font-size: 0.78rem; font-weight: 600; padding: var(--space-3xs) var(--space-xs); border-radius: 6px; background: var(--color-accent); color: var(--color-accent-ink); }
+
+/* Tutor */
+.prompt { display: flex; gap: var(--space-sm); align-items: stretch; }
+.prompt .field { flex: 1; display: flex; align-items: center; padding: 0 var(--space-md); min-height: 52px; border-radius: 12px; background: var(--color-screen); color: var(--color-screen-ink); font-family: var(--font-mono); font-size: 0.9rem; box-shadow: inset 0 2px 4px var(--shade-600); }
+.prompt input { flex: 1; background: transparent; border: 0; color: inherit; font: inherit; outline: none; }
+.prompt input::placeholder { color: var(--color-screen-dim); }
+.prompt .field:focus-within { box-shadow: inset 0 2px 4px var(--shade-600), 0 0 0 2px var(--color-focus); }
+.caret { width: 9px; height: 18px; background: var(--color-accent-hi); margin-right: var(--space-xs); animation: blink 1s steps(1) infinite; }
+.hints { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }
+.hint { height: 34px; padding: 0 var(--space-sm); border-radius: 8px; border: 0; background: var(--color-paper-3); color: var(--color-ink-2); font: inherit; font-size: 0.85rem; cursor: pointer; box-shadow: inset 0 -2px 0 var(--color-rule); transition: transform var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.hint:hover { color: var(--color-ink); }
+.hint:active { transform: translateY(1px); box-shadow: none; }
+
+@media (max-width: 1100px) { .c-8, .c-4, .c-5, .c-7, .c-6, .c-3 { grid-column: span 12; } .meters { height: 280px; } }
+@media (max-width: 700px) { .wrap { padding: var(--space-sm); } .head { flex-wrap: wrap; } .status { display: none; } .modes { overflow-x: auto; max-width: 100%; min-width: 0; flex: 1 1 100%; } .dots { font-size: 2.3rem; } .dots small { font-size: 0.7rem; } .screen { padding: var(--space-md); } .units { font-size: 0.68rem; } .pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="logo"><b>AI</b>LAB</div>
+    <nav class="modes" aria-label="Main">
+      <a href="#" aria-current="page">Today</a><a href="#">Courses</a><a href="#">Lab</a><a href="#">Tutor</a><a href="#">Calendar</a><a href="#">Progress</a>
+    </nav>
+    <span class="spacer"></span>
+    <div class="status"><span class="led"><i></i>Lab server online</span><span class="led wait"><i></i>2 items need you</span></div>
+    <span class="user" aria-label="Meera S.">MS</span>
+  </header>
+
+  <main class="bench">
+    <section class="mod c-8" aria-labelledby="h">
+      <div class="screen">
+        <div class="row"><span>Next deadline</span><b>PY-301, Experiment 4 record</b></div>
+        <div class="dots" aria-label="Time left until the deadline"><span class="g"><span id="cd-d">02</span><small>days</small></span><span class="colon">:</span><span class="g"><span id="cd-h">06</span><small>hours</small></span><span class="colon">:</span><span class="g"><span id="cd-m">14</span><small>minutes</small></span><span class="colon">:</span><span class="g"><span id="cd-s">09</span><small>seconds</small></span></div>
+      </div>
+      <div class="what">
+        <div><h1 id="h">Good evening, Meera. One correction left.</h1><p>Due Friday, 11 December at 23:59. Prof. Anitha left a note on your algorithm.</p></div>
+        <div class="keys"><a class="key key-primary" href="#">Fix the record <kbd>F</kbd></a><a class="key key-plain" href="#">Open workspace <kbd>W</kbd></a></div>
+      </div>
+    </section>
+
+    <section class="mod c-4" aria-labelledby="lv">
+      <div class="mh"><h2 id="lv">Course levels</h2><span>work done</span></div>
+      <div class="meters">
+        <div class="meter" data-v="68"><span class="val">68</span><div class="seg" aria-hidden="true"></div><span class="code">PY-301</span></div>
+        <div class="meter" data-v="41"><span class="val">41</span><div class="seg" aria-hidden="true"></div><span class="code">DS-302</span></div>
+        <div class="meter" data-v="55"><span class="val">55</span><div class="seg" aria-hidden="true"></div><span class="code">MA-305</span></div>
+        <div class="meter" data-v="30"><span class="val">30</span><div class="seg" aria-hidden="true"></div><span class="code">CH-310</span></div>
+      </div>
+    </section>
+
+    <section class="mod c-7" aria-labelledby="rec">
+      <div class="mh"><h2 id="rec">Lab record, Experiment 4</h2><span>version 2</span></div>
+      <div class="pipe">
+        <div class="done"><b>01 passed</b>Code ran</div>
+        <div class="done"><b>02 sent</b>Record</div>
+        <div class="now"><b>03 now</b>Correction</div>
+        <div><b>04</b>Verified</div>
+      </div>
+      <div class="feedback"><i></i><p><small>Prof. Anitha, on your algorithm</small>Equal marks should share a rank. Your loop gives two students with 87 the ranks 3 and 4.</p></div>
+    </section>
+
+    <section class="mod c-5" aria-labelledby="td">
+      <div class="mh"><h2 id="td">Today</h2><span>Tue 8 Dec</span></div>
+      <ol class="sched">
+        <li><span class="t">09:30</span><span><b>Data Structures lecture</b><small>DS-302, Room 204</small></span><span></span></li>
+        <li class="live"><span class="t">11:00</span><span><b>Python lab session</b><small>PY-301, Lab 2</small></span><span class="tag">now</span></li>
+        <li><span class="t">14:00</span><span><b>Quiz 2, 20 minutes</b><small>MA-305, online</small></span><span></span></li>
+      </ol>
+    </section>
+
+    <section class="mod scope-mod c-7" aria-labelledby="sc">
+      <div class="mh"><h2 id="sc">This week in the lab</h2><span>minutes coding per day</span></div>
+      <div class="screen scope"><div class="row"><span>Mon to Sun</span><b>4 h 40 min</b></div><canvas id="scope" aria-label="Coding time this week, highest on Monday and Thursday"></canvas><div class="axis"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div>
+    </section>
+
+    <section class="mod c-5" aria-labelledby="tu">
+      <div class="mh"><h2 id="tu">Tutor</h2><span>reading Experiment 4</span></div>
+      <div class="prompt"><label class="field"><span class="caret" aria-hidden="true"></span><input placeholder="ask about your code" aria-label="Ask the tutor"></label><button class="key key-primary" type="button">Ask</button></div>
+      <div class="hints"><button class="hint" type="button">Hint, not the answer</button><button class="hint" type="button">Explain the failing test</button><button class="hint" type="button">Viva practice</button></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const due = new Date(2026, 11, 11, 23, 59, 0).getTime();
+  const pad = (n) => String(n).padStart(2, '0');
+  const tick = () => { let s = Math.max(0, Math.floor((due - Date.now()) / 1000)); const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+    document.getElementById('cd-d').textContent = pad(d); document.getElementById('cd-h').textContent = pad(h); document.getElementById('cd-m').textContent = pad(m); document.getElementById('cd-s').textContent = pad(s); };
+  tick(); setInterval(tick, 1000);
+
+  // Level meters: 14 segments, fill on load
+  document.querySelectorAll('.meter').forEach((m, mi) => {
+    const seg = m.querySelector('.seg'); const n = 14; const on = Math.round((m.dataset.v / 100) * n);
+    for (let i = 0; i < n; i++) { const el = document.createElement('i'); seg.appendChild(el);
+      const light = () => { el.classList.add('on'); if (i >= n - 3) el.classList.add('hot'); };
+      if (i < on) reduce ? light() : setTimeout(light, 300 + mi * 120 + i * 55); }
+  });
+
+  // Oscilloscope trace of the week
+  const cv = document.getElementById('scope'); const ctx = cv.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const ok = css.getPropertyValue('--color-ok').trim(); const grid = css.getPropertyValue('--color-screen-2').trim();
+  const data = [62, 18, 35, 74, 40, 12, 26];
+  const size = () => { const r = cv.getBoundingClientRect(); const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener('resize', size);
+  const y = (x, W, H) => { const f = x / W * (data.length - 1); const i = Math.floor(f), t = f - i; const a = data[i], b = data[Math.min(i + 1, data.length - 1)];
+    const v = a + (b - a) * (0.5 - Math.cos(t * Math.PI) / 2); return H - 34 - (v / 80) * (H - 70); };
+  const draw = (t) => {
+    const W = cv.clientWidth, H = cv.clientHeight; ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = grid; ctx.lineWidth = 1;
+    for (let gx = 0; gx <= W; gx += W / 12) { ctx.beginPath(); ctx.moveTo(gx, 28); ctx.lineTo(gx, H - 26); ctx.stroke(); }
+    for (let gy = 28; gy <= H - 26; gy += (H - 54) / 4) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+    const sweep = reduce ? W : ((t / 12) % (W + 120));
+    ctx.shadowColor = ok; ctx.shadowBlur = 10; ctx.strokeStyle = ok; ctx.lineWidth = 2; ctx.beginPath();
+    for (let x = 0; x <= Math.min(W, sweep); x += 2) { const jitter = reduce ? 0 : Math.sin(x * 0.9 + t / 90) * 0.6; x === 0 ? ctx.moveTo(x, y(x, W, H) + jitter) : ctx.lineTo(x, y(x, W, H) + jitter); }
+    ctx.stroke(); ctx.shadowBlur = 0;
+    if (!reduce && sweep < W) { ctx.fillStyle = ok; ctx.beginPath(); ctx.arc(sweep, y(sweep, W, H), 3.5, 0, 6.28); ctx.fill(); }
+    if (!reduce) requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

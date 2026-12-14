@@ -1,0 +1,201 @@
+/*
+ * AI LAB · design experiment · Liquid Glass (proposal, not in the app)
+ *
+ * A subtle take on Apple's Liquid Glass for our existing system: same palette, same radii,
+ * same shadows; only floating surfaces that content slides beneath become glass. Nothing
+ * here is imported by apps/web. If we adopt it, these tokens move into
+ * apps/web/src/design/theme.css and the recipes into system.ts (surface.glass, surface.glassDark).
+ *
+ * What makes it read as "liquid" glass rather than frosted plastic:
+ *   1. A light, saturating blur: the colours behind come through, a little richer.
+ *   2. A bright specular rim: light catches the top-left edge, fades along the sides, and
+ *      returns faintly at the bottom-right (the ::after ring).
+ *   3. A soft inner sheen near the top and a highlight that follows the pointer.
+ *   4. Optional refraction at the edges (an SVG displacement in the backdrop filter, Chromium).
+ *
+ * Levels (data-glass on <html>): off = today's solid surfaces · subtle (proposed) · pronounced.
+ */
+
+:root,
+[data-glass='subtle'] {
+  /* Fill: our white surface, partly see-through. */
+  --glass-fill: color-mix(in oklab, var(--surface) 64%, transparent);
+  --glass-fill-dark: color-mix(in oklab, var(--primary) 70%, transparent);
+  --glass-blur: 18px;
+  --glass-sat: 170%;
+  /* The rim's light: top-left catch, side fade, bottom-right return. */
+  --glass-rim-hi: rgb(255 255 255 / 0.95);
+  --glass-rim-lo: rgb(255 255 255 / 0.35);
+  --glass-rim-dark-hi: rgb(255 255 255 / 0.32);
+  --glass-rim-dark-lo: rgb(255 255 255 / 0.08);
+  /* A hairline so the edge still holds over white. */
+  --glass-edge: rgb(20 30 20 / 0.07);
+  --glass-sheen: rgb(255 255 255 / 0.4);
+  --glass-light: rgb(255 255 255 / 0.4);
+  --glass-shadow: 0 12px 32px -14px rgb(20 30 20 / 0.24), 0 2px 6px -2px rgb(20 30 20 / 0.08);
+  /* Scrims behind dialogs: a little blur instead of only darkening. */
+  --scrim-fill: rgb(20 22 18 / 0.16);
+  --scrim-blur: 6px;
+}
+
+[data-glass='pronounced'] {
+  --glass-fill: color-mix(in oklab, var(--surface) 44%, transparent);
+  --glass-fill-dark: color-mix(in oklab, var(--primary) 55%, transparent);
+  --glass-blur: 12px;
+  --glass-sat: 190%;
+  --glass-sheen: rgb(255 255 255 / 0.55);
+  --glass-light: rgb(255 255 255 / 0.55);
+  --scrim-fill: rgb(20 22 18 / 0.12);
+  --scrim-blur: 10px;
+}
+
+/* ───────── Recipe ───────── */
+
+.glass,
+.glass-dark {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    var(--glass-shadow);
+  transition:
+    background-color var(--dur-element) var(--ease-out),
+    box-shadow var(--dur-element) var(--ease-out);
+}
+.glass-dark {
+  background: var(--glass-fill-dark);
+  color: var(--primary-foreground);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.06),
+    var(--glass-shadow);
+}
+
+/* Sheen: brighter near the top, as if lit from above, plus the pointer's highlight. */
+.glass::before,
+.glass-dark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      160px circle at var(--mx, 50%) var(--my, -40%),
+      var(--glass-light),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--glass-sheen), transparent 42%);
+  opacity: 0.9;
+}
+.glass-dark::before {
+  background:
+    radial-gradient(160px circle at var(--mx, 50%) var(--my, -40%), rgb(255 255 255 / 0.12), transparent 70%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 45%);
+}
+
+/* The specular rim: a 1px gradient ring, bright where the light hits. */
+.glass::after,
+.glass-dark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    150deg,
+    var(--glass-rim-hi) 0%,
+    var(--glass-rim-lo) 22%,
+    transparent 45%,
+    transparent 62%,
+    var(--glass-rim-lo) 88%,
+    var(--glass-rim-hi) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.glass-dark::after {
+  background: linear-gradient(
+    150deg,
+    var(--glass-rim-dark-hi) 0%,
+    var(--glass-rim-dark-lo) 25%,
+    transparent 50%,
+    var(--glass-rim-dark-lo) 85%,
+    var(--glass-rim-dark-hi) 100%
+  );
+}
+
+/* Refraction: the backdrop bends slightly near the edges (Chromium supports url() here;
+ * other browsers keep the plain blur). Off by default: it is the least subtle part. */
+[data-refract] .glass,
+[data-refract] .glass-dark {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: url(#lg-refract) blur(var(--glass-blur)) saturate(var(--glass-sat));
+}
+
+/* Dialog scrim. */
+.glass-scrim {
+  background: var(--scrim-fill);
+  -webkit-backdrop-filter: blur(var(--scrim-blur));
+  backdrop-filter: blur(var(--scrim-blur));
+}
+
+/* ───────── Off: exactly today's solid surfaces ───────── */
+
+[data-glass='off'] .glass,
+.solid.glass {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--shadow-pop);
+}
+[data-glass='off'] .glass-dark,
+.solid.glass-dark {
+  background: var(--primary);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--shadow-pop);
+}
+[data-glass='off'] :is(.glass, .glass-dark)::before,
+[data-glass='off'] :is(.glass, .glass-dark)::after,
+.solid:is(.glass, .glass-dark)::before,
+.solid:is(.glass, .glass-dark)::after {
+  display: none;
+}
+[data-glass='off'] .glass-scrim {
+  background: rgb(20 22 18 / 0.32);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ───────── Accessibility and fallbacks ───────── */
+
+/* "Reduce transparency" (macOS / iOS setting) and browsers without backdrop blur get the
+ * solid surfaces; glass is decoration, never needed to read anything. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--surface) !important;
+    backdrop-filter: none !important;
+  }
+  .glass-dark {
+    background: var(--primary) !important;
+    backdrop-filter: none !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--surface);
+  }
+  .glass-dark {
+    background: var(--primary);
+  }
+}

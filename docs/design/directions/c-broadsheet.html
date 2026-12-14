@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI LAB, direction C: Broadsheet</title>
+<meta name="description" content="Design direction C for AI LAB: the student Today screen as a front page.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,700,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,500;100,700;125,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: editorial · theme: custom · idea: "every morning the student gets a front page written about their own day"
+ * paper: oklch(0.985 0 0) · accent: oklch(0.91 0.19 122) · display: Zodiak · body: Archivo
+ * nav: masthead with sections · signature: the front page lead and the date set huge · states: full
+ * axes: light/roman-serif/chromatic-lime · posture: loud · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 · weakest: E, a newspaper can read as costume; it keeps to its structure (lead, columns, results), never fake newsprint texture */
+/* Hallmark · dismissed 3 · a pull quote set off by a rule is the editorial form this direction borrows, used once on the screen */
+/* Hallmark · waive 26b · no control on this one-screen comp can be disabled · the disabled state is specified in DESIGN.md once a direction is chosen */
+:root {
+  --color-paper: oklch(0.985 0.004 110); --color-paper-2: oklch(0.955 0.003 120); --color-ink: oklch(0.16 0.01 120); --color-ink-2: oklch(0.36 0.01 120); --color-muted: oklch(0.48 0.01 120);
+  --color-rule: oklch(0.16 0.01 120); --color-rule-soft: oklch(0.86 0.005 120);
+  --color-accent: oklch(0.91 0.19 122); --color-accent-ink: oklch(0.16 0.01 120); --color-focus: oklch(0.16 0.01 120);
+  --color-warn: oklch(0.56 0.2 30); --color-ok: oklch(0.5 0.13 150);
+  --font-display: "Zodiak", ui-serif, Georgia, serif; --font-body: "Archivo", ui-sans-serif, system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 72px;
+  --radius-control: 0px; --radius-pill: 999px; --dur-micro: 120ms; --dur-short: 240ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tint-1: oklch(0.16 0.01 120 / 0.08);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+html { scrollbar-color: var(--color-ink-2) var(--color-paper); }
+textarea { caret-color: var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; font-family: var(--font-display); overflow-wrap: break-word; min-width: 0; font-weight: 700; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 var(--space-2xl); }
+
+/* Masthead */
+.mast { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: var(--space-md) 0; border-bottom: 1px solid var(--color-rule); }
+.mast nav { display: flex; gap: var(--space-lg); }
+.mast a { color: var(--color-ink); text-decoration: none; font-weight: 500; background-image: linear-gradient(currentColor, currentColor); background-size: 0 2px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size var(--dur-short) var(--ease-out); padding-bottom: var(--space-3xs); }
+.mast a:hover, .mast a[aria-current="page"] { background-size: 100% 2px; }
+.name { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; letter-spacing: -0.02em; }
+.mast .right { justify-self: end; display: flex; gap: var(--space-md); align-items: center; }
+.search { font-family: var(--font-mono); font-size: 0.8rem; color: var(--color-muted); border-bottom: 1px solid var(--color-rule-soft); padding: var(--space-2xs) 0; min-width: 220px; display: flex; justify-content: space-between; }
+.me { width: 38px; height: 38px; border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-paper); display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; }
+.dateline { display: flex; justify-content: space-between; padding: var(--space-xs) 0; border-bottom: 3px double var(--color-rule); font-size: 0.85rem; color: var(--color-ink-2); }
+
+/* Front */
+.front { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 3fr); border-bottom: 1px solid var(--color-rule); }
+.front > * { padding: var(--space-xl) var(--space-lg); }
+.front > * + * { border-left: 1px solid var(--color-rule); }
+.date-col { padding-left: 0; display: grid; align-content: space-between; }
+.bigdate { font-family: var(--font-display); font-weight: 800; font-size: clamp(9rem, 17vw, 16rem); line-height: 0.78; letter-spacing: -0.05em; }
+.month { font-family: var(--font-display); font-size: 2rem; font-weight: 400; margin-top: var(--space-sm); }
+.wk { font-size: 0.9rem; color: var(--color-ink-2); margin-top: var(--space-lg); }
+.wk b { display: block; font-size: 1.9rem; font-family: var(--font-display); color: var(--color-ink); }
+.lead { background: var(--color-accent); color: var(--color-accent-ink); display: grid; align-content: space-between; gap: var(--space-xl); }
+.kicker { font-weight: 700; font-size: 0.9rem; }
+.lead h1 { font-size: clamp(2.6rem, 4.6vw, 4.6rem); line-height: 0.98; letter-spacing: -0.03em; margin-top: var(--space-sm); }
+.lead p { font-size: 1.1rem; max-width: 46ch; margin-top: var(--space-md); }
+.lead .quote { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.25; border-left: 4px solid var(--color-ink); padding-left: var(--space-md); }
+.lead .quote small { display: block; font-family: var(--font-body); font-size: 0.85rem; margin-top: var(--space-xs); }
+.actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: var(--space-xs); height: 52px; padding: 0 var(--space-lg); font: inherit; font-weight: 700; text-decoration: none; border: 2px solid var(--color-ink); cursor: pointer; border-radius: var(--radius-control); transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }
+.btn-primary { background: var(--color-ink); color: var(--color-paper); box-shadow: 5px 5px 0 var(--color-ink); }
+.btn-primary:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--color-ink); }
+.btn-primary:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--color-ink); }
+.btn-plain { background: transparent; color: var(--color-ink); }
+.btn-plain:hover { background: var(--tint-1); }
+.clock { font-family: var(--font-display); font-weight: 800; font-size: 3.2rem; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums lining-nums; }
+.clock-l { font-size: 0.85rem; color: var(--color-ink-2); }
+.side h2 { font-size: 1.5rem; letter-spacing: -0.01em; padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-rule); margin-bottom: var(--space-sm); }
+.agenda { list-style: none; margin: 0; padding: 0; }
+.agenda li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule-soft); }
+.agenda .t { font-family: var(--font-mono); font-size: 0.85rem; padding-top: var(--space-3xs); }
+.agenda b { display: block; font-family: var(--font-display); font-size: 1.15rem; line-height: 1.2; }
+.agenda small { color: var(--color-muted); font-size: 0.85rem; }
+.agenda .now b { background: var(--color-accent); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 var(--space-2xs); }
+
+/* Second fold */
+.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr); border-bottom: 1px solid var(--color-rule); }
+.cols > * { padding: var(--space-xl) var(--space-lg); }
+.cols > * + * { border-left: 1px solid var(--color-rule); }
+.cols > :first-child { padding-left: 0; }
+.cols h2 { font-size: 1.9rem; letter-spacing: -0.02em; margin-bottom: var(--space-md); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; font-size: 0.85rem; color: var(--color-ink-2); padding: var(--space-xs) 0; border-bottom: 2px solid var(--color-rule); }
+td { padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule-soft); vertical-align: middle; }
+td.code { font-family: var(--font-mono); font-size: 0.85rem; width: 80px; }
+td.n { text-align: right; font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; font-variant-numeric: tabular-nums lining-nums; width: 70px; }
+.bar { height: 10px; background: var(--color-paper-2); position: relative; margin-right: var(--space-md); }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--color-ink); transform-origin: left; animation: grow 1.2s var(--ease-out) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.trend { font-size: 0.8rem; color: var(--color-muted); }
+.letters p { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.4; }
+.letters .by { font-family: var(--font-body); font-size: 0.85rem; color: var(--color-ink-2); margin-top: var(--space-sm); }
+.letters hr { border: 0; border-top: 1px solid var(--color-rule-soft); margin: var(--space-lg) 0; }
+.ai { color: var(--color-ink-2); }
+.ai .by::before { content: ""; display: inline-block; width: 14px; height: 2px; background: var(--color-muted); vertical-align: middle; margin-right: var(--space-xs); }
+.desk label { display: block; font-weight: 700; margin-bottom: var(--space-xs); }
+.desk textarea { width: 100%; min-height: 120px; border: 2px solid var(--color-ink); border-radius: var(--radius-control); padding: var(--space-md); font: inherit; font-family: var(--font-display); font-size: 1.15rem; background: var(--color-paper); color: var(--color-ink); resize: vertical; }
+.desk textarea:focus-visible { outline: none; box-shadow: 5px 5px 0 var(--color-accent), 5px 5px 0 2px var(--color-ink); }
+.desk .q { list-style: none; padding: 0; margin: var(--space-md) 0 0; }
+.desk .q button { white-space: nowrap; display: block; width: 100%; text-align: left; padding: var(--space-sm) 0; border: 0; border-bottom: 1px solid var(--color-rule-soft); background: transparent; font: inherit; color: var(--color-ink); cursor: pointer; transition: transform var(--dur-short) var(--ease-out); }
+.desk .q button:hover { transform: translateX(var(--space-xs)); }
+.att { font-family: var(--font-display); font-weight: 800; font-size: 5rem; line-height: 1; letter-spacing: -0.04em; margin-top: var(--space-lg); }
+.att-l { font-size: 0.9rem; color: var(--color-ink-2); }
+
+.rise { animation: rise 700ms var(--ease-out) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+.front > :nth-child(2) { animation-delay: 90ms; } .front > :nth-child(3) { animation-delay: 180ms; }
+
+@media (max-width: 1100px) { .front, .cols { grid-template-columns: minmax(0, 1fr); } .front > * + *, .cols > * + * { border-left: 0; border-top: 1px solid var(--color-rule); } .front > *, .cols > * { padding-left: 0; padding-right: 0; } .lead { padding: var(--space-xl) var(--space-lg) !important; } .mast { grid-template-columns: minmax(0, 1fr) auto; } .mast nav { display: none; } }
+@media (max-width: 640px) { .wrap { padding: 0 var(--space-md); } .search { display: none; } .bigdate { font-size: 8rem; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <nav aria-label="Main"><a href="#" aria-current="page">Today</a><a href="#">Courses</a><a href="#">Lab</a><a href="#">Calendar</a><a href="#">Progress</a></nav>
+    <span class="name">AI LAB</span>
+    <div class="right"><span class="search">Search everything <span>⌘K</span></span><span class="me" aria-label="Meera S.">MS</span></div>
+  </header>
+  <div class="dateline"><span>Meera S., Diploma in Computer Engineering</span><span>Semester 5, week 11 of 16</span></div>
+
+  <main>
+    <section class="front" aria-labelledby="lead-h">
+      <div class="date-col rise">
+        <div><div class="bigdate" aria-hidden="true">08</div><p class="month">December, Tuesday</p></div>
+        <div class="wk"><b>3 due</b>this week, across 2 courses</div>
+      </div>
+
+      <article class="lead rise">
+        <div>
+          <p class="kicker">Your lab record, PY-301</p>
+          <h1 id="lead-h">One correction stands between you and a clear week.</h1>
+          <p>Experiment 4 is back from review. Fix the ranking loop, resubmit, and the record can be verified before Friday.</p>
+        </div>
+        <p class="quote">“Equal marks should share a rank. Your loop gives 87 and 87 the ranks 3 and 4.”<small>Prof. Anitha, in the margin of version 2</small></p>
+        <div>
+          <p class="clock" id="clock">2d 06h 14m</p><p class="clock-l">left until Friday, 23:59</p>
+          <div class="actions" style="margin-top:var(--space-lg)"><a class="btn btn-primary" href="#">Fix the record</a><a class="btn btn-plain" href="#">Open workspace</a></div>
+        </div>
+      </article>
+
+      <aside class="side rise" aria-labelledby="ag-h">
+        <h2 id="ag-h">Today’s timetable</h2>
+        <ol class="agenda">
+          <li><span class="t">09:30</span><span><b>Data Structures lecture</b><small>DS-302, Room 204</small></span></li>
+          <li class="now"><span class="t">11:00</span><span><b>Python lab session</b><small>PY-301, Lab 2, happening now</small></span></li>
+          <li><span class="t">14:00</span><span><b>Quiz 2, twenty minutes</b><small>MA-305, online</small></span></li>
+          <li><span class="t">16:30</span><span><b>Process control lab</b><small>CH-310, Unit Ops Lab</small></span></li>
+        </ol>
+      </aside>
+    </section>
+
+    <section class="cols">
+      <div aria-labelledby="st-h">
+        <h2 id="st-h">The standings</h2>
+        <table>
+          <thead><tr><th scope="col">Course</th><th scope="col">Work done this semester</th><th scope="col" style="text-align:right">%</th></tr></thead>
+          <tbody>
+            <tr><td class="code">PY-301</td><td><div class="bar"><i style="width:68%"></i></div><span class="trend">Python Programming, up 9 this week</span></td><td class="n">68</td></tr>
+            <tr><td class="code">MA-305</td><td><div class="bar"><i style="width:55%"></i></div><span class="trend">Numerical Methods, quiz today</span></td><td class="n">55</td></tr>
+            <tr><td class="code">DS-302</td><td><div class="bar"><i style="width:41%"></i></div><span class="trend">Data Structures, 2 experiments open</span></td><td class="n">41</td></tr>
+            <tr><td class="code">CH-310</td><td><div class="bar"><i style="width:30%"></i></div><span class="trend">Process Control, record due Mon</span></td><td class="n">30</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="letters" aria-labelledby="lt-h">
+        <h2 id="lt-h">Notes from the margin</h2>
+        <p>“Sorting by the negative mark is neat. Say in one line why you chose it over reverse=True.”</p>
+        <p class="by">Prof. Anitha, PY-301, Experiment 4</p>
+        <hr>
+        <div class="ai"><p>The rank counter grows on every row. Compare each mark with the one before it first.</p><p class="by">AI feedback. Informational; your teacher’s review is final.</p></div>
+      </div>
+      <div class="desk" aria-labelledby="dk-h">
+        <h2 id="dk-h">Ask the desk</h2>
+        <label for="ask">Your question about Experiment 4</label>
+        <textarea id="ask" placeholder="Why do equal marks get different ranks?"></textarea>
+        <ul class="q"><li><button type="button">Give me a hint, not the answer</button></li><li><button type="button">Explain the failing test</button></li><li><button type="button">Practise viva questions</button></li></ul>
+        <p class="att">86%</p><p class="att-l">attendance, above 75% in every course</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(() => {
+  const due = new Date(2026, 11, 11, 23, 59, 0).getTime(); const pad = (n) => String(n).padStart(2, '0');
+  const tick = () => { let s = Math.max(0, Math.floor((due - Date.now()) / 1000)); const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60);
+    document.getElementById('clock').textContent = d + 'd ' + pad(h) + 'h ' + pad(m) + 'm'; };
+  tick(); setInterval(tick, 15000);
+})();
+</script>
+</body>
+</html>

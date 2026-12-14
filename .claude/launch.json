@@ -1,0 +1,43 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@ailab/api",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@ailab/web",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "design-specimen",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const d=p.join(process.cwd(),'docs','design','archive','lines-and-margins');h.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const file=p.join(d,u==='/'?'specimen.html':u);if(!file.startsWith(d)||!f.existsSync(file)){r.writeHead(404);return r.end()}const t={'.html':'text/html; charset=utf-8','.css':'text/css'}[p.extname(file)]||'application/octet-stream';r.writeHead(200,{'content-type':t});f.createReadStream(file).pipe(r)}).listen(4321)"
+      ],
+      "port": 4321
+    },
+    {
+      "name": "design-glass",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const d=p.join(process.cwd(),'docs','design','experiments','liquid-glass');h.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const file=p.join(d,u==='/'?'index.html':u);if(!file.startsWith(d)||!f.existsSync(file)){r.writeHead(404);return r.end()}const t={'.html':'text/html; charset=utf-8','.css':'text/css'}[p.extname(file)]||'application/octet-stream';r.writeHead(200,{'content-type':t});f.createReadStream(file).pipe(r)}).listen(4322)"
+      ],
+      "port": 4322
+    }
+  ]
+}
