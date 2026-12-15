@@ -19,6 +19,8 @@ const ACCOUNTS: { role: string; id: string }[] = [
   { role: 'Student', id: 's.2402' },
   { role: 'Teacher', id: 't.rahul' },
   { role: 'Teacher', id: 't.anitha' },
+  { role: 'Main Admin', id: 'admin' },
+  { role: 'HOD / Coordinator + Teacher (two roles)', id: 'che.admin' },
   { role: 'Suspended student (login is blocked)', id: 's.suspended' },
 ];
 

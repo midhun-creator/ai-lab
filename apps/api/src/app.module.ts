@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
+import { AdminModule } from './admin/admin.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ProblemFilter } from './common/problem.filter.js';
@@ -9,6 +10,7 @@ import { env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { IamModule } from './iam/iam.module.js';
 import { ExamsModule } from './exams/exams.module.js';
+import { QuizzesModule } from './quizzes/quizzes.module.js';
 import { IntegrityModule } from './integrity/integrity.module.js';
 import { FilesModule } from './files/files.module.js';
 import { LearningModule } from './learning/learning.module.js';
@@ -17,6 +19,7 @@ import { MessagesModule } from './messages/messages.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { TeachingModule } from './teaching/teaching.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { SettingsModule } from './settings/settings.service.js';
 
 @Module({
   imports: [
@@ -44,6 +47,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     PrismaModule,
     IamModule,
     AuditModule,
+    SettingsModule,
     MailModule,
     AuthModule,
     LearningModule,
@@ -51,8 +55,10 @@ import { PrismaModule } from './prisma/prisma.module.js';
     FilesModule,
     TeachingModule,
     ExamsModule,
+    QuizzesModule,
     MessagesModule,
     IntegrityModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],

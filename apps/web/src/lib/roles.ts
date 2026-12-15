@@ -1,6 +1,7 @@
-const ROLE_LABEL: Record<string, string> = {
-  INSTITUTION_ADMIN: 'Administrator',
-  DEPARTMENT_ADMIN: 'Department admin',
+/** The one name for each role, used on every screen (docs/permissions.md). */
+export const ROLE_LABEL: Record<string, string> = {
+  INSTITUTION_ADMIN: 'Main Admin',
+  DEPARTMENT_ADMIN: 'HOD / Coordinator',
   TEACHER: 'Teacher',
   STUDENT: 'Student',
 };

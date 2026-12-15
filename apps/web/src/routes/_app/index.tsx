@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { CalendarClock, Clock3, GraduationCap, Laptop, ShieldCheck, Sparkles } from 'lucide-react';
 import { StudentToday } from '@/components/learning/student-today';
 import { TeacherOverview } from '@/components/teaching/teacher-overview';
@@ -19,6 +19,17 @@ import { primaryRoleLabel } from '@/lib/roles';
 import { cn, formatRelative } from '@/lib/utils';
 
 export const Route = createFileRoute('/_app/')({
+  // Admins who neither study nor teach start in the admin console.
+  beforeLoad: ({ context }) => {
+    const me = context.auth?.state.status === 'authenticated' ? context.auth.state.me : null;
+    const roles = new Set(me?.roles.map((r) => r.role));
+    if (
+      !roles.has('STUDENT') &&
+      !roles.has('TEACHER') &&
+      (roles.has('INSTITUTION_ADMIN') || roles.has('DEPARTMENT_ADMIN'))
+    )
+      throw redirect({ to: '/admin' });
+  },
   component: TodayRoute,
 });
 

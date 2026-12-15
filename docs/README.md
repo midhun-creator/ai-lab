@@ -10,6 +10,10 @@ These docs say **exactly how** we build it.
 |---|---|
 | [adr/0001-stack.md](adr/0001-stack.md) | Technology choices and the reasons for them |
 | [permissions.md](permissions.md) | Roles, permissions, scopes, and who can do what |
+| [admin.md](admin.md) | The admin console: sections, institution settings, what admins never do |
+| [quizzes.md](quizzes.md) | Course quizzes: authoring, answering, marking, release |
+| [attendance-export.md](attendance-export.md) | Attendance export to Excel from the register |
+| [student-submissions.md](student-submissions.md) | The student's My submissions page |
 | [state-machines.md](state-machines.md) | Allowed states and transitions for every workflow |
 | [data-model.md](data-model.md) | Entities, relationships, invariants (PostgreSQL) |
 | [api-conventions.md](api-conventions.md) | REST shape, auth, errors, pagination, idempotency |

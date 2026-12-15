@@ -165,9 +165,7 @@ function AppearancePage() {
                 { label: 'Time zone', value: me.institution.timezone },
               ]}
             />
-            <p className={cn(text.meta, 'mt-3')}>
-              To change these, ask your department administrator.
-            </p>
+            <p className={cn(text.meta, 'mt-3')}>To change these, ask your HOD / Coordinator.</p>
           </CardContent>
         </Card>
       </div>

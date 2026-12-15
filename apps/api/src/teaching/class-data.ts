@@ -8,6 +8,7 @@ import type {
 } from '@ailab/contracts';
 import { AppError } from '../common/app-error.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 
 /**
  * Everything the teacher workspace shows about a set of classes, loaded in one go: students,
@@ -28,8 +29,7 @@ const MISSED_FLAG = 2;
 
 export async function threshold(prisma: PrismaService, institutionId: string) {
   const inst = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId } });
-  const t = (inst.settings as { attendanceThreshold?: number }).attendanceThreshold;
-  return typeof t === 'number' ? t : 75;
+  return SettingsService.merge(inst.settings).academic.attendanceThreshold;
 }
 
 /** The caller's staff rows on live courses: courseId → role. */

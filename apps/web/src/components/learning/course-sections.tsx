@@ -6,6 +6,7 @@ import {
   FileQuestion,
   FlaskConical,
   LayoutGrid,
+  ListTodo,
   NotebookText,
   Timer,
   type LucideIcon,
@@ -42,6 +43,7 @@ export const COURSE_SECTIONS = [
     icon: FileQuestion,
     count: (c) => c.paperCount,
   },
+  { id: 'quizzes', label: 'Quizzes', to: '/courses/$courseId/quizzes', icon: ListTodo },
   { id: 'exams', label: 'Exams', to: '/courses/$courseId/exams', icon: Timer },
   { id: 'marks', label: 'Marks', to: '/courses/$courseId/marks', icon: ClipboardCheck },
 ] as const satisfies readonly CourseSection[];
@@ -55,6 +57,7 @@ export interface CourseSection {
     | '/courses/$courseId/experiments'
     | '/courses/$courseId/notes'
     | '/courses/$courseId/papers'
+    | '/courses/$courseId/quizzes'
     | '/courses/$courseId/exams'
     | '/courses/$courseId/marks';
   icon: LucideIcon;

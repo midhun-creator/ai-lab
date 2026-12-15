@@ -133,3 +133,34 @@ export async function api<T = unknown>(path: string, opts: RequestOptions = {}):
   if (!res.ok) throw toApiError(res.status, body);
   return body as T;
 }
+
+/**
+ * Downloads a file the API builds (an export), with the same sign-in and refresh as `api`,
+ * and hands it to the browser as a download. Errors come back as ApiError, like `api`.
+ */
+export async function downloadFile(path: string, fallbackName: string): Promise<string> {
+  const send = () =>
+    fetch(`/v1${path}`, {
+      headers: accessToken ? { authorization: `Bearer ${accessToken}` } : {},
+      credentials: 'same-origin',
+    });
+  let res: Response;
+  try {
+    res = await send();
+    if (res.status === 401 && (await refreshAccessToken())) res = await send();
+  } catch {
+    throw ApiError.network();
+  }
+  if (!res.ok) throw toApiError(res.status, await parse(res).catch(() => undefined));
+  const name =
+    /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return name;
+}

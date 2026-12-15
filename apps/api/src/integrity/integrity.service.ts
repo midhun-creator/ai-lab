@@ -21,6 +21,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AppError } from '../common/app-error.js';
 import type { RequestMeta } from '../common/decorators.js';
 import type { Principal } from '../iam/principal.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { courseRef, staffCourses } from '../teaching/class-data.js';
 import {
@@ -114,6 +115,7 @@ export class IntegrityService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   /* ───────────── access ───────────── */
@@ -307,6 +309,7 @@ export class IntegrityService {
   /* ───────────── running a check ───────────── */
 
   async start(p: Principal, body: Run, meta: RequestMeta) {
+    await this.settings.assertTeacherFeature(p.institutionId, 'runIntegrity');
     const t = await this.task(p.userId, body.source, body.taskId);
     const running = await this.prisma.integrityRun.findFirst({
       where: {

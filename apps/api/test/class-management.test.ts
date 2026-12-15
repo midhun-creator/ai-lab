@@ -7,7 +7,7 @@ import { makeInstitution, TEST_PASSWORD } from './factory.js';
 
 /**
  * A teacher sets a class up from nothing and the student side follows: create (draft, hidden),
- * enrol (one by one or a batch), publish (students see it and are told), PDF notes and paper
+ * the HOD enrols (one by one or a batch; teachers can't), publish (students see it and are told), PDF notes and paper
  * PDFs (readable only once published), editing and deleting, weekly sessions, archive.
  */
 
@@ -15,7 +15,7 @@ let app: NestFastifyApplication;
 let prisma: PrismaService;
 let http: Awaited<ReturnType<typeof startTestApp>>['http'];
 
-type Who = 'teacher' | 'colleague' | 'student' | 'batchmate' | 'stranger';
+type Who = 'teacher' | 'colleague' | 'student' | 'batchmate' | 'stranger' | 'hod';
 const tokens = {} as Record<Who, string>;
 const ids = {} as Record<Who, string>;
 let departmentId: string;
@@ -95,12 +95,13 @@ beforeAll(async () => {
       data: { programId: program.id, label: '2024', currentSemester: 5 },
     })
   ).id;
-  const [teacher, colleague, student, batchmate, stranger] = await Promise.all([
+  const [teacher, colleague, student, batchmate, stranger, hod] = await Promise.all([
     fx.makeUser({ role: 'TEACHER' }),
     fx.makeUser({ role: 'TEACHER' }),
     fx.makeUser({ role: 'STUDENT' }),
     fx.makeUser({ role: 'STUDENT' }),
     fx.makeUser({ role: 'STUDENT' }),
+    fx.makeUser({ departmentAdminOf: departmentId }),
   ]);
   Object.assign(ids, {
     teacher: teacher.id,
@@ -108,6 +109,7 @@ beforeAll(async () => {
     student: student.id,
     batchmate: batchmate.id,
     stranger: stranger.id,
+    hod: hod.id,
   });
   await prisma.studentProfile.createMany({
     data: [
@@ -116,7 +118,7 @@ beforeAll(async () => {
       { userId: stranger.id, registrationNo: 'CM-03', institutionId: fx.institution.id },
     ],
   });
-  for (const [who, u] of Object.entries({ teacher, colleague, student, batchmate, stranger }))
+  for (const [who, u] of Object.entries({ teacher, colleague, student, batchmate, stranger, hod }))
     tokens[who as Who] = await login(u.username);
 });
 afterAll(async () => {
@@ -164,27 +166,30 @@ describe('setting up a class', () => {
     expect((await as('colleague').get(`/teacher/classes/${courseId}`)).status).toBe(404);
   });
 
-  it('enrols students one by one and by batch, without duplicates', async () => {
-    const cands = await as('teacher').get(`/teacher/classes/${courseId}/candidates?q=CM-0`);
-    expect(cands.status).toBe(200);
-    expect(cands.body.students.map((s: { id: string }) => s.id).sort()).toEqual(
-      [ids.student, ids.batchmate, ids.stranger].sort(),
-    );
-    expect(cands.body.batches.find((b: { id: string }) => b.id === batchId)?.notEnrolled).toBe(2);
+  it('teachers cannot enrol or remove students', async () => {
+    const refused = [
+      await as('teacher').get(`/teacher/classes/${courseId}/candidates?q=CM-0`),
+      await as('teacher')
+        .post(`/teacher/classes/${courseId}/enrolments`)
+        .send({ studentIds: [ids.student] }),
+      await as('teacher').delete(`/teacher/classes/${courseId}/enrolments/${ids.student}`),
+    ];
+    for (const r of refused) expect(r.status).toBe(403);
+    expect(await prisma.courseEnrolment.count({ where: { courseId } })).toBe(0);
+  });
 
-    const one = await as('teacher')
-      .post(`/teacher/classes/${courseId}/enrolments`)
+  it('the HOD enrols students one by one and by batch, without duplicates', async () => {
+    const one = await as('hod')
+      .post(`/admin/courses/${courseId}/enrolments`)
       .send({ studentIds: [ids.student] });
-    expect(one.status).toBe(201);
+    expect(one.status).toBe(200);
     expect(one.body).toMatchObject({ added: 1, alreadyEnrolled: 0 });
 
-    const batch = await as('teacher')
-      .post(`/teacher/classes/${courseId}/enrolments`)
-      .send({ batchId });
+    const batch = await as('hod').post(`/admin/courses/${courseId}/enrolments`).send({ batchId });
     expect(batch.body).toMatchObject({ added: 1, alreadyEnrolled: 1 });
 
-    const notStudent = await as('teacher')
-      .post(`/teacher/classes/${courseId}/enrolments`)
+    const notStudent = await as('hod')
+      .post(`/admin/courses/${courseId}/enrolments`)
       .send({ studentIds: [ids.colleague] });
     expect(notStudent.status).toBe(422);
 
@@ -231,19 +236,19 @@ describe('setting up a class', () => {
     ).toBe(404);
   });
 
-  it('removing a student hides the class from them and keeps the record', async () => {
-    const res = await as('teacher').delete(
-      `/teacher/classes/${courseId}/enrolments/${ids.batchmate}`,
-    );
-    expect(res.status).toBe(200);
+  it('withdrawing a student hides the class from them and keeps the record', async () => {
+    const res = await as('hod')
+      .put(`/admin/courses/${courseId}/enrolments/${ids.batchmate}`)
+      .send({ status: 'WITHDRAWN' });
+    expect(res.status).toBe(204);
     expect(await seesCourse('batchmate')).toBe(false);
     const row = await prisma.courseEnrolment.findFirst({
       where: { courseId, userId: ids.batchmate },
     });
     expect(row?.status).toBe('WITHDRAWN');
     // Adding them back restores the same enrolment.
-    await as('teacher')
-      .post(`/teacher/classes/${courseId}/enrolments`)
+    await as('hod')
+      .post(`/admin/courses/${courseId}/enrolments`)
       .send({ studentIds: [ids.batchmate] });
     expect(await seesCourse('batchmate')).toBe(true);
   });

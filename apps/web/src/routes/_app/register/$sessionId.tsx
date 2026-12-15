@@ -7,6 +7,7 @@ import { toast } from '@/components/ui/toast';
 import { CourseTag } from '@/components/learning/course-tag';
 import { actionError } from '@/components/review/review-parts';
 import { PageHeader } from '@/components/shell/page-header';
+import { ExportAttendanceDialog } from '@/components/teaching/export-attendance-dialog';
 import { SESSION_KIND, sessionTime } from '@/components/teaching/parts';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -152,6 +153,12 @@ function Sheet({ d }: { d: SessionDetail }) {
           >
             <CheckCheck aria-hidden /> All present
           </Button>
+          <ExportAttendanceDialog
+            courseId={d.session.course.id}
+            sessionId={d.session.id}
+            sessionSaved={taken}
+            unsavedChanges={changed > 0}
+          />
         </div>
       </Card>
 

@@ -59,6 +59,29 @@ export const MeResponseSchema = z.object({
   permissions: z.array(z.enum(PERMISSIONS)),
   /** When the user signed in before the current sign-in (null on first sign-in). */
   previousLoginAt: IsoDateTime.nullable(),
+  /** What the institution lets teachers and students use (admin → Access). */
+  access: z.object({
+    student: z.object({
+      aiTutor: z.boolean(),
+      directMessages: z.boolean(),
+      questionPapers: z.boolean(),
+      codeExecution: z.boolean(),
+    }),
+    teacher: z.object({
+      createCourses: z.boolean(),
+      runIntegrity: z.boolean(),
+      createExams: z.boolean(),
+    }),
+  }),
+  maintenance: z.object({ enabled: z.boolean(), message: z.string() }),
+  /** Institution policies the app shows and starts new work with (admin → Institution). */
+  policy: z.object({
+    attendanceThreshold: z.number(),
+    latePenaltyPerDayPct: z.number(),
+    maxLatePenaltyPct: z.number(),
+    defaultMaxAttempts: z.number(),
+    experimentLanguage: z.enum(['python', 'c', 'cpp', 'java', 'javascript']),
+  }),
 });
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 

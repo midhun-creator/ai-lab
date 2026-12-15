@@ -41,7 +41,8 @@ export const CreateAssignmentSchema = z.object({
   title: z.string().trim().min(3, 'Give the assignment a title.').max(160),
   dueAt: IsoDateTime,
   maxMarks: z.number().int().min(1).max(1000),
-  maxAttempts: z.number().int().min(1).max(5).default(1),
+  /** Omitted: the institution's default (admin → Institution). */
+  maxAttempts: z.number().int().min(1).max(5).optional(),
   questions: AssignmentQuestionsSchema,
 });
 export type CreateAssignmentRequest = z.input<typeof CreateAssignmentSchema>;

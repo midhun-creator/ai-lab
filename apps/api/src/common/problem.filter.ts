@@ -9,6 +9,7 @@ import { ERROR_MESSAGES, ErrorCode, type Problem } from '@ailab/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { AppError, statusFor } from './app-error.js';
 import { zodToFieldErrors } from './zod.pipe.js';
 
@@ -45,6 +46,8 @@ const HTTP_TO_CODE: Record<number, ErrorCode> = {
 export class ProblemFilter implements ExceptionFilter {
   private readonly logger = new Logger('ProblemFilter');
 
+  constructor(private readonly prisma: PrismaService) {}
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const req = ctx.getRequest<FastifyRequest>();
@@ -54,6 +57,20 @@ export class ProblemFilter implements ExceptionFilter {
 
     if (problem.status >= 500 && problem.code !== ErrorCode.SERVICE_UNAVAILABLE) {
       this.logger.error({ err: exception, traceId: req.id }, 'Unhandled error');
+      // Kept for admin → System → Errors. Never the request body; the message only.
+      const message = exception instanceof Error ? exception.message : String(exception);
+      this.prisma.systemError
+        .create({
+          data: {
+            method: req.method,
+            path: (req.url ?? '').split('?')[0]!.slice(0, 300),
+            status: problem.status,
+            message: message.slice(0, 1000),
+            traceId: String(req.id),
+            userId: req.principal?.userId ?? null,
+          },
+        })
+        .catch(() => undefined);
     }
 
     const headers: Record<string, string> = { 'content-type': 'application/problem+json' };

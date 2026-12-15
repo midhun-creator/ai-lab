@@ -27,6 +27,7 @@ import type { Principal } from '../iam/principal.js';
 import { fileRef } from '../files/files.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCourseTeacher, staffRole } from './class-data.js';
+import { SettingsService } from '../settings/settings.service.js';
 
 type In<T extends z.ZodType> = z.output<T>;
 type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
@@ -41,6 +42,7 @@ export class ContentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   private log(
@@ -416,6 +418,8 @@ export class ContentService {
       ]);
     }
     const course = await this.prisma.course.findUniqueOrThrow({ where: { id: courseId } });
+    const language =
+      body.language ?? (await this.settings.get(p.institutionId)).defaults.experimentLanguage;
     return this.prisma.$transaction(async (tx) => {
       const last = await tx.experiment.aggregate({
         where: { activity: { courseId } },
@@ -437,7 +441,7 @@ export class ContentService {
               theory: body.theory,
               algorithm: body.algorithm,
               expectedOutput: body.expectedOutput,
-              language: body.language,
+              language,
               starterCode: body.starterCode,
               dueAt: new Date(body.dueAt),
               maxMarks: body.maxMarks,

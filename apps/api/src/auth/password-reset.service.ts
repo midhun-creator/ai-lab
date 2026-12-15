@@ -12,6 +12,7 @@ import { env } from '../config/env.js';
 import { AuditService } from '../audit/audit.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { LoginThrottle } from './login-throttle.js';
 import { PasswordService } from './password.service.js';
 
@@ -69,7 +70,13 @@ export class PasswordResetService {
     private readonly mail: MailService,
     private readonly audit: AuditService,
     private readonly throttle: LoginThrottle,
+    private readonly settings: SettingsService,
   ) {}
+
+  private async sender(institutionId: string) {
+    const { email } = await this.settings.get(institutionId);
+    return MailService.sender(email.fromName, email.replyTo);
+  }
 
   // ───────────────────────── Step 1: send a code ─────────────────────────
 
@@ -144,7 +151,10 @@ export class PasswordResetService {
 
     if (sent) {
       // Not awaited: the response time must not depend on whether the account exists.
-      this.mail.sendInBackground(codeEmail(user.email, user.fullName, code), 'password reset code');
+      this.mail.sendInBackground(
+        { ...codeEmail(user.email, user.fullName, code), ...(await this.sender(user.institutionId)) },
+        'password reset code',
+      );
     }
     return GENERIC;
   }
@@ -245,6 +255,7 @@ export class PasswordResetService {
     }
     const { user } = ticket;
     if (user.status !== 'ACTIVE') throw new AppError(ErrorCode.ACCOUNT_SUSPENDED);
+    await this.settings.assertPassword(user.institutionId, newPassword);
     if (await this.passwords.verify(user.passwordHash, newPassword)) {
       throw AppError.validation([
         {
@@ -290,7 +301,10 @@ export class PasswordResetService {
     // Failed sign-ins before the reset should not keep the account locked.
     this.throttle.recordSuccess(user.username);
     this.throttle.recordSuccess(user.email);
-    this.mail.sendInBackground(changedEmail(user.email, user.fullName), 'password changed');
+    this.mail.sendInBackground(
+      { ...changedEmail(user.email, user.fullName), ...(await this.sender(user.institutionId)) },
+      'password changed',
+    );
   }
 
   // ───────────────────────── helpers ─────────────────────────

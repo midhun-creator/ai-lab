@@ -3,8 +3,6 @@ import type {
   ArchivedClassItem,
   ClassOptions,
   CreateClassSchema,
-  EnrolCandidates,
-  EnrolSchema,
   Tint,
   UpdateClassSchema,
 } from '@ailab/contracts';
@@ -13,6 +11,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AppError } from '../common/app-error.js';
 import type { RequestMeta } from '../common/decorators.js';
 import type { Principal } from '../iam/principal.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCourseTeacher } from './class-data.js';
 
@@ -20,7 +19,8 @@ type In<T extends z.ZodType> = z.output<T>;
 
 /**
  * Setting up a class: a teacher creates a course in their institution and becomes its
- * teacher, configures it, decides who takes it, and publishes it. Students see a course only
+ * teacher, configures it and publishes it. Enrolment is done in the admin console (HOD or
+ * Main Admin). Students see a course only
  * while it is PUBLISHED and their enrolment is ACTIVE, so a class can be prepared as a draft.
  * Leaving a class marks the enrolment WITHDRAWN; the student's records stay.
  */
@@ -29,6 +29,7 @@ export class ClassManageService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   private assertTeacher(p: Principal) {
@@ -107,6 +108,7 @@ export class ClassManageService {
 
   async create(p: Principal, body: In<typeof CreateClassSchema>, meta: RequestMeta) {
     this.assertTeacher(p);
+    await this.settings.assertTeacherFeature(p.institutionId, 'createCourses');
     const [department, semester] = await Promise.all([
       this.prisma.department.findFirst({
         where: { id: body.departmentId, institutionId: p.institutionId, archivedAt: null },
@@ -207,163 +209,5 @@ export class ClassManageService {
       );
     });
     return { id };
-  }
-
-  /* ───────────── Enrolment ───────────── */
-
-  async candidates(userId: string, courseId: string, q: string): Promise<EnrolCandidates> {
-    await assertCourseTeacher(this.prisma, userId, courseId);
-    const course = await this.prisma.course.findUniqueOrThrow({ where: { id: courseId } });
-    const enrolled = new Set(
-      (
-        await this.prisma.courseEnrolment.findMany({
-          where: { courseId, status: 'ACTIVE' },
-          select: { userId: true },
-        })
-      ).map((e) => e.userId),
-    );
-    const term = q.trim();
-    const [students, batches] = await Promise.all([
-      this.prisma.studentProfile.findMany({
-        where: {
-          institutionId: course.institutionId,
-          userId: { notIn: [...enrolled] },
-          user: { status: { in: ['INVITED', 'ACTIVE'] } },
-          ...(term
-            ? {
-                OR: [
-                  { registrationNo: { contains: term, mode: 'insensitive' } },
-                  { user: { fullName: { contains: term, mode: 'insensitive' } } },
-                ],
-              }
-            : {}),
-        },
-        include: { user: { select: { id: true, fullName: true } }, batch: true },
-        orderBy: { registrationNo: 'asc' },
-        take: 40,
-      }),
-      this.prisma.batch.findMany({
-        where: {
-          archivedAt: null,
-          program: { department: { institutionId: course.institutionId } },
-        },
-        include: { students: { select: { userId: true } } },
-        orderBy: { label: 'asc' },
-      }),
-    ]);
-    return {
-      students: students.map((s) => ({
-        id: s.user.id,
-        fullName: s.user.fullName,
-        registrationNo: s.registrationNo,
-        batch: s.batch ? `${s.batch.label} ${s.batch.section}` : null,
-      })),
-      batches: batches
-        .filter((b) => b.students.length)
-        .map((b) => ({
-          id: b.id,
-          label: `${b.label} ${b.section}`,
-          students: b.students.length,
-          notEnrolled: b.students.filter((s) => !enrolled.has(s.userId)).length,
-        })),
-    };
-  }
-
-  async enrol(p: Principal, courseId: string, body: In<typeof EnrolSchema>, meta: RequestMeta) {
-    await assertCourseTeacher(this.prisma, p.userId, courseId);
-    const course = await this.prisma.course.findUniqueOrThrow({ where: { id: courseId } });
-    const ids = new Set(body.studentIds);
-    if (body.batchId) {
-      const batch = await this.prisma.batch.findFirst({
-        where: {
-          id: body.batchId,
-          program: { department: { institutionId: course.institutionId } },
-        },
-        include: { students: { select: { userId: true } } },
-      });
-      if (!batch) {
-        throw AppError.validation([
-          { path: 'batchId', code: 'invalid', message: 'Choose a batch.' },
-        ]);
-      }
-      for (const s of batch.students) ids.add(s.userId);
-    }
-    const valid = await this.prisma.studentProfile.findMany({
-      where: { userId: { in: [...ids] }, institutionId: course.institutionId },
-      select: { userId: true },
-    });
-    if (valid.length !== ids.size) {
-      throw AppError.validation([
-        { path: 'studentIds', code: 'invalid', message: 'Some of these are not students here.' },
-      ]);
-    }
-
-    return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.courseEnrolment.findMany({
-        where: { courseId, userId: { in: [...ids] } },
-      });
-      const active = new Set(existing.filter((e) => e.status === 'ACTIVE').map((e) => e.userId));
-      const added = [...ids].filter((id) => !active.has(id));
-      for (const userId of added) {
-        await tx.courseEnrolment.upsert({
-          where: { courseId_userId: { courseId, userId } },
-          update: { status: 'ACTIVE', enrolledAt: new Date() },
-          create: { courseId, userId },
-        });
-      }
-      if (added.length && course.status === 'PUBLISHED') {
-        await tx.notification.createMany({
-          data: added.map((userId) => ({
-            userId,
-            type: 'course',
-            title: `You've been added to ${course.code}`,
-            body: course.title,
-            link: `/courses/${courseId}`,
-          })),
-        });
-      }
-      if (added.length) {
-        await this.audit.record(
-          {
-            institutionId: p.institutionId,
-            actorId: p.userId,
-            action: 'enrolment.added',
-            entityType: 'course',
-            entityId: courseId,
-            after: { studentIds: added, batchId: body.batchId },
-            ip: meta.ip,
-            traceId: meta.traceId,
-          },
-          tx,
-        );
-      }
-      return { added: added.length, alreadyEnrolled: ids.size - added.length };
-    });
-  }
-
-  async unenrol(p: Principal, courseId: string, studentId: string, meta: RequestMeta) {
-    await assertCourseTeacher(this.prisma, p.userId, courseId);
-    const e = await this.prisma.courseEnrolment.findUnique({
-      where: { courseId_userId: { courseId, userId: studentId } },
-    });
-    if (!e || e.status !== 'ACTIVE') throw AppError.notFound('Student');
-    await this.prisma.$transaction(async (tx) => {
-      await tx.courseEnrolment.update({ where: { id: e.id }, data: { status: 'WITHDRAWN' } });
-      await this.audit.record(
-        {
-          institutionId: p.institutionId,
-          actorId: p.userId,
-          action: 'enrolment.withdrawn',
-          entityType: 'course',
-          entityId: courseId,
-          before: { studentId, status: 'ACTIVE' },
-          after: { studentId, status: 'WITHDRAWN' },
-          ip: meta.ip,
-          traceId: meta.traceId,
-        },
-        tx,
-      );
-    });
-    return { removed: 1 };
   }
 }

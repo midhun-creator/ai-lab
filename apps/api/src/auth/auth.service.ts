@@ -13,6 +13,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { PolicyService } from '../iam/policy.service.js';
 import type { Principal } from '../iam/principal.js';
 import { PrismaService, type Tx } from '../prisma/prisma.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { LoginThrottle } from './login-throttle.js';
 import { PasswordService } from './password.service.js';
 import { TokenService } from './token.service.js';
@@ -36,6 +37,7 @@ export class AuthService {
     private readonly policy: PolicyService,
     private readonly audit: AuditService,
     private readonly throttle: LoginThrottle,
+    private readonly settings: SettingsService,
   ) {}
 
   // ─────────────────────────── Login ───────────────────────────
@@ -96,6 +98,12 @@ export class AuthService {
 
     this.throttle.recordSuccess(identifier);
 
+    // Maintenance: only administrators may sign in.
+    const adminRole = await this.prisma.roleAssignment.count({
+      where: { userId: user.id, role: { in: ['INSTITUTION_ADMIN', 'DEPARTMENT_ADMIN'] } },
+    });
+    await this.settings.assertNotMaintenance(user.institutionId, adminRole > 0);
+
     if (this.passwords.needsRehash(user.passwordHash!)) {
       await this.prisma.user.update({
         where: { id: user.id },
@@ -104,7 +112,13 @@ export class AuthService {
     }
 
     const tokens = await this.prisma.$transaction(async (tx) => {
-      const issued = await this.createSession(tx, user.id, randomUUID(), meta);
+      const issued = await this.createSession(
+        tx,
+        user.id,
+        randomUUID(),
+        meta,
+        await this.settings.refreshTtlMs(user.institutionId),
+      );
       await tx.user.update({
         where: { id: user.id },
         data: { previousLoginAt: user.lastLoginAt, lastLoginAt: new Date() },
@@ -186,7 +200,13 @@ export class AuthService {
         data: { rotatedAt: new Date() },
       });
       if (marked.count !== 1) throw AppError.unauthenticated('Session refreshed elsewhere. Retry.');
-      return this.createSession(tx, session.userId, session.familyId, meta);
+      return this.createSession(
+        tx,
+        session.userId,
+        session.familyId,
+        meta,
+        await this.settings.refreshTtlMs(session.user.institutionId),
+      );
     });
   }
 
@@ -258,6 +278,7 @@ export class AuthService {
         { path: 'currentPassword', code: 'invalid', message: 'Current password is incorrect.' },
       ]);
     }
+    await this.settings.assertPassword(user.institutionId, newPassword);
     if (currentPassword === newPassword) {
       throw AppError.validation([
         { path: 'newPassword', code: 'same', message: 'Choose a password you have not just used.' },
@@ -354,6 +375,11 @@ export class AuthService {
       roles,
       permissions: this.policy.effectivePermissions(principal),
       previousLoginAt: user.previousLoginAt?.toISOString() ?? null,
+      ...(await this.settings.get(user.institutionId).then((s) => ({
+        access: s.access,
+        maintenance: s.maintenance,
+        policy: { ...s.academic, experimentLanguage: s.defaults.experimentLanguage },
+      }))),
     };
   }
 
@@ -364,9 +390,10 @@ export class AuthService {
     userId: string,
     familyId: string,
     meta: RequestMeta,
+    ttlMs = this.tokens.refreshTtlMs,
   ): Promise<IssuedTokens> {
     const { token, hash } = this.tokens.newRefreshToken();
-    const refreshExpiresAt = new Date(Date.now() + this.tokens.refreshTtlMs);
+    const refreshExpiresAt = new Date(Date.now() + ttlMs);
     const session = await tx.userSession.create({
       data: {
         userId,

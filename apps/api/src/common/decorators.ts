@@ -7,6 +7,10 @@ export const IS_PUBLIC = 'ailab:public';
 /** Marks a route as not requiring authentication. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
+export const IN_MAINTENANCE = 'ailab:maintenance-ok';
+/** Keeps a route open to everyone while maintenance is on (sign-in state, sign-out). */
+export const AllowInMaintenance = () => SetMetadata(IN_MAINTENANCE, true);
+
 export const REQUIRED_PERMISSIONS = 'ailab:permissions';
 /**
  * Requires the caller to hold every listed permission at institution/department scope.

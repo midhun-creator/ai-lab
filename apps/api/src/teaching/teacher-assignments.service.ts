@@ -14,6 +14,7 @@ import { fileRef } from '../files/files.service.js';
 import type { Principal } from '../iam/principal.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCourseTeacher } from './class-data.js';
+import { SettingsService } from '../settings/settings.service.js';
 
 type CreateAssignment = z.output<typeof CreateAssignmentSchema>;
 
@@ -30,6 +31,7 @@ export class TeacherAssignmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async overview(userId: string): Promise<TeacherAssignments> {
@@ -137,6 +139,7 @@ export class TeacherAssignmentsService {
     }
     const instructions = body.questions.kind === 'TEXT' ? body.questions.text : body.questions.note;
 
+    const { academic } = await this.settings.get(p.institutionId);
     const activity = await this.prisma.$transaction(async (tx) => {
       const last = await tx.activity.aggregate({
         where: { sectionId: section.id },
@@ -158,7 +161,11 @@ export class TeacherAssignmentsService {
               dueAt,
               cutoffAt: dueAt,
               maxMarks: body.maxMarks,
-              maxAttempts: body.maxAttempts,
+              maxAttempts: body.maxAttempts ?? academic.defaultMaxAttempts,
+              latePolicy: {
+                penaltyPerDayPct: academic.latePenaltyPerDayPct,
+                maxPenaltyPct: academic.maxLatePenaltyPct,
+              },
             },
           },
         },

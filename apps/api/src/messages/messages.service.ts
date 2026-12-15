@@ -21,6 +21,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AppError } from '../common/app-error.js';
 import type { RequestMeta } from '../common/decorators.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { PrismaService, type Tx } from '../prisma/prisma.service.js';
 import { MessageBus } from './message-bus.js';
 import { directKey, type Me, MessagingAccess, personSelect, toPerson } from './messaging-access.js';
@@ -97,6 +98,7 @@ export class MessagesService {
     private readonly access: MessagingAccess,
     private readonly bus: MessageBus,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   /* ───────────── Mapping ───────────── */
@@ -384,6 +386,8 @@ export class MessagesService {
   /* ───────────── Starting conversations ───────────── */
 
   async startDirect(me: Me, otherId: string): Promise<{ id: string }> {
+    if (me.student && !me.teacher)
+      await this.settings.assertStudentFeature(me.institutionId, 'directMessages');
     if (otherId === me.userId)
       throw AppError.validation([
         { path: 'userId', code: 'invalid', message: 'Pick someone else.' },
@@ -893,6 +897,8 @@ export class MessagesService {
       if (row) return this.toItem(row, me.userId);
     }
     const ctx = await this.access.open(me, id);
+    if (ctx.conv.kind === 'DIRECT' && me.student && !me.teacher)
+      await this.settings.assertStudentFeature(me.institutionId, 'directMessages');
     const can = await this.access.rights(me, ctx);
     if (!can.post) {
       throw AppError.forbidden(

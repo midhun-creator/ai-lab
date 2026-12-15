@@ -31,7 +31,13 @@ import {
   type VerifyResetCodeResponse,
 } from '@ailab/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { CurrentUser, Public, ReqMeta, type RequestMeta } from '../common/decorators.js';
+import {
+  AllowInMaintenance,
+  CurrentUser,
+  Public,
+  ReqMeta,
+  type RequestMeta,
+} from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { env } from '../config/env.js';
 import type { Principal } from '../iam/principal.js';
@@ -45,6 +51,7 @@ function isMobile(req: FastifyRequest) {
   return req.headers['x-client'] === 'mobile';
 }
 
+@AllowInMaintenance()
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -172,6 +179,7 @@ export class AuthController {
   }
 }
 
+@AllowInMaintenance()
 @Controller('me')
 export class MeController {
   constructor(private readonly auth: AuthService) {}

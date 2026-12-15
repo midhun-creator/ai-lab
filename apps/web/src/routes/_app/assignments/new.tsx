@@ -16,6 +16,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { field, layout, surface, text } from '@/design/system';
 import { ApiError } from '@/lib/api';
+import { useMe } from '@/lib/auth-context';
 import { uploadPdf } from '@/lib/files';
 import { teacherQueries, useCreateAssignment } from '@/lib/teacher';
 import { cn } from '@/lib/utils';
@@ -84,7 +85,8 @@ function AssignmentForm({ courses }: { courses: TeacherCourse[] }) {
   const [title, setTitle] = useState('');
   const [due, setDue] = useState(defaultDue);
   const [marks, setMarks] = useState('10');
-  const [attempts, setAttempts] = useState('1');
+  const policy = useMe().policy;
+  const [attempts, setAttempts] = useState(String(policy.defaultMaxAttempts));
   const [mode, setMode] = useState<Mode>('PDF');
   const [questions, setQuestions] = useState('');
   const [note, setNote] = useState('');

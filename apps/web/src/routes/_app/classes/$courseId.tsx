@@ -12,6 +12,7 @@ import {
   Megaphone,
   Rows3,
   Settings2,
+  ListTodo,
   Timer,
   UsersRound,
   type LucideIcon,
@@ -40,6 +41,7 @@ type To =
   | '/classes/$courseId/register'
   | '/classes/$courseId/assignments'
   | '/classes/$courseId/lab'
+  | '/classes/$courseId/quizzes'
   | '/classes/$courseId/exams'
   | '/classes/$courseId/marks'
   | '/classes/$courseId/announcements'
@@ -53,6 +55,7 @@ const SECTIONS: { to: To; label: string; icon: LucideIcon; exact?: boolean }[] =
   { to: '/classes/$courseId/register', label: 'Register', icon: ListChecks },
   { to: '/classes/$courseId/assignments', label: 'Assignments', icon: FileText },
   { to: '/classes/$courseId/lab', label: 'Lab', icon: FlaskConical },
+  { to: '/classes/$courseId/quizzes', label: 'Quizzes', icon: ListTodo },
   { to: '/classes/$courseId/exams', label: 'Exams', icon: Timer },
   { to: '/classes/$courseId/marks', label: 'Marks', icon: Calculator },
   { to: '/classes/$courseId/announcements', label: 'Announcements', icon: Megaphone },

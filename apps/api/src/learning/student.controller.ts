@@ -26,6 +26,7 @@ import { CurrentUser } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import type { Principal } from '../iam/principal.js';
 import { CourseMarksService } from '../marks/course-marks.service.js';
+import { StudentSubmissionsService } from './student-submissions.service.js';
 import { StudentService } from './student.service.js';
 import { TutorService } from './tutor.service.js';
 
@@ -47,6 +48,7 @@ export class StudentController {
     private readonly svc: StudentService,
     private readonly tutor: TutorService,
     private readonly marks: CourseMarksService,
+    private readonly submissionsSvc: StudentSubmissionsService,
   ) {}
 
   @Get('today')
@@ -121,6 +123,12 @@ export class StudentController {
     return this.svc.submitCode(student(p), id);
   }
 
+  /** Assignments and lab code the student has started or handed in, in one list. */
+  @Get('submissions')
+  submissions(@CurrentUser() p: Principal) {
+    return this.submissionsSvc.list(student(p));
+  }
+
   @Get('assignments')
   assignments(@CurrentUser() p: Principal) {
     return this.svc.assignments(student(p));
@@ -184,7 +192,7 @@ export class StudentController {
   @Get('tutor/status')
   tutorStatus(@CurrentUser() p: Principal, @Query('experimentId') experimentId?: string) {
     const id = experimentId && UUID.test(experimentId) ? experimentId : undefined;
-    return this.tutor.status(student(p), id);
+    return this.tutor.status(student(p), p.institutionId, id);
   }
 
   @Post('tutor/ask')

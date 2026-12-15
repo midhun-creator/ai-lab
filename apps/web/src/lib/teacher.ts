@@ -4,8 +4,6 @@ import type {
   UpdateSessionRequest,
   ClassOptions,
   CreateClassRequest,
-  EnrolCandidates,
-  EnrolRequest,
   TeacherExperiment,
   TeacherPaper,
   TeacherResource,
@@ -63,12 +61,6 @@ export const teacherQueries = {
       queryKey: [...T, 'class-options'],
       queryFn: () => api<ClassOptions>('/teacher/class-options'),
       staleTime: 5 * 60e3,
-    }),
-  candidates: (courseId: string, q: string) =>
-    queryOptions({
-      queryKey: [...T, 'candidates', courseId, q],
-      queryFn: () =>
-        api<EnrolCandidates>(`/teacher/classes/${courseId}/candidates?q=${encodeURIComponent(q)}`),
     }),
   resource: (id: string) =>
     queryOptions({
@@ -346,21 +338,6 @@ export const useCreateClass = () =>
 export const useUpdateClass = (courseId: string) =>
   useTeacherAction((body: UpdateClassRequest) =>
     api<{ id: string }>(`/teacher/classes/${courseId}`, { method: 'PATCH', body }),
-  );
-
-export const useEnrol = (courseId: string) =>
-  useTeacherAction((body: EnrolRequest) =>
-    api<{ added: number; alreadyEnrolled: number }>(`/teacher/classes/${courseId}/enrolments`, {
-      method: 'POST',
-      body,
-    }),
-  );
-
-export const useUnenrol = (courseId: string) =>
-  useTeacherAction((studentId: string) =>
-    api<{ removed: number }>(`/teacher/classes/${courseId}/enrolments/${studentId}`, {
-      method: 'DELETE',
-    }),
   );
 
 export const useDeleteModule = () =>

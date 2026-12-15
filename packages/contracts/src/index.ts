@@ -10,3 +10,5 @@ export * from './teaching.js';
 export * from './exams.js';
 export * from './messages.js';
 export * from './integrity.js';
+export * from './admin.js';
+export * from './quizzes.js';

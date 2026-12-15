@@ -6,7 +6,7 @@ import type {
   TutorReply,
   TutorStatus,
 } from '@ailab/contracts';
-import { env } from '../config/env.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { StudentService } from './student.service.js';
 
 const DAY = 864e5;
@@ -21,12 +21,20 @@ const DAY = 864e5;
 export class TutorService {
   private readonly log = new Logger(TutorService.name);
 
-  constructor(private readonly student: StudentService) {}
+  constructor(
+    private readonly student: StudentService,
+    private readonly settings: SettingsService,
+  ) {}
 
-  async status(userId: string, experimentId?: string): Promise<TutorStatus> {
+  async status(
+    userId: string,
+    institutionId: string,
+    experimentId?: string,
+  ): Promise<TutorStatus> {
+    await this.settings.assertStudentFeature(institutionId, 'aiTutor');
     const exp = experimentId ? await this.findExperiment(userId, experimentId) : null;
     return {
-      aiAvailable: !!env().AI_GATEWAY_URL,
+      aiAvailable: !!(await this.settings.aiGatewayUrl(institutionId)),
       experiment: exp ? ref(exp) : null,
       suggestions: exp
         ? [
@@ -47,13 +55,14 @@ export class TutorService {
   }
 
   async ask(userId: string, institutionId: string, req: TutorAskRequest): Promise<TutorReply> {
+    await this.settings.assertStudentFeature(institutionId, 'aiTutor');
     const tz = validZone(req.timeZone);
     const m = req.message.toLowerCase();
     const exp = req.experimentId ? await this.findExperiment(userId, req.experimentId) : null;
     const has = (...words: string[]) => words.some((w) => m.includes(w));
 
     if (/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(m) && m.length < 40) {
-      return this.greet(userId, exp);
+      return this.greet(userId, institutionId, exp);
     }
     if (has('viva')) return this.viva(userId, m, exp);
     if (has('quiz', 'test me', 'mcq')) return this.quiz(userId, m, exp);
@@ -77,13 +86,17 @@ export class TutorService {
     if (has('mark', 'grade', 'score', 'result', 'doing', 'perform', 'progress', 'average')) {
       return this.performance(userId);
     }
-    return this.open(req.message, exp);
+    return this.open(req.message, exp, await this.settings.aiGatewayUrl(institutionId));
   }
 
   /* ───────────── Intents ───────────── */
 
-  private async greet(userId: string, exp: TutorExperiment | null): Promise<TutorReply> {
-    const s = await this.status(userId, exp?.id);
+  private async greet(
+    userId: string,
+    institutionId: string,
+    exp: TutorExperiment | null,
+  ): Promise<TutorReply> {
+    const s = await this.status(userId, institutionId, exp?.id);
     return {
       text: exp
         ? `Hi! I can see you're on **Experiment ${exp.number}: ${exp.title}**. I can explain it, give you a hint, or run a viva practice.`
@@ -364,8 +377,11 @@ export class TutorService {
   }
 
   /** Anything the built-in engine can't answer. */
-  private async open(message: string, exp: TutorExperiment | null): Promise<TutorReply> {
-    const url = env().AI_GATEWAY_URL;
+  private async open(
+    message: string,
+    exp: TutorExperiment | null,
+    url: string,
+  ): Promise<TutorReply> {
     if (url) {
       try {
         const res = await fetch(new URL('/v1/tutor', url), {

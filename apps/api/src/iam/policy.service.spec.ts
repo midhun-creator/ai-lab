@@ -31,6 +31,19 @@ describe('ROLE_PERMISSIONS (docs/permissions.md)', () => {
     ['INSTITUTION_ADMIN', 'labwork.verify', false],
     ['DEPARTMENT_ADMIN', 'institution.manage', false],
     ['DEPARTMENT_ADMIN', 'integration.manage', false],
+    ['INSTITUTION_ADMIN', 'assignment.manage', false], // admins do not teach
+    ['INSTITUTION_ADMIN', 'quiz.manage', false],
+    ['INSTITUTION_ADMIN', 'resource.manage', false],
+    ['INSTITUTION_ADMIN', 'course.create', true],
+    ['INSTITUTION_ADMIN', 'course.enrolment.manage', true],
+    ['DEPARTMENT_ADMIN', 'course.enrolment.manage', true],
+    ['DEPARTMENT_ADMIN', 'course.create', false], // HODs do not create or run courses
+    ['DEPARTMENT_ADMIN', 'course.archive', false],
+    ['DEPARTMENT_ADMIN', 'course.staff.manage', false],
+    ['DEPARTMENT_ADMIN', 'role.assign', false], // role assignment is the Main Admin's
+    ['DEPARTMENT_ADMIN', 'assignment.manage', false],
+    ['DEPARTMENT_ADMIN', 'quiz.manage', false],
+    ['DEPARTMENT_ADMIN', 'gradebook.read', false],
     ['COURSE_TEACHER', 'labwork.verify', true],
     ['COURSE_TEACHER', 'grade.release', true],
     ['COURSE_TEACHER', 'course.enrolment.manage', false],

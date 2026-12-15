@@ -179,6 +179,10 @@ model Department {
   institutionId String    @map("institution_id") @db.Uuid
   name          String
   code          String
+  description   String    @default("")
+  email         String    @default("")
+  phone         String    @default("")
+  /// Set when the department is deactivated: hidden from new courses, programs and accounts.
   archivedAt    DateTime? @map("archived_at") @db.Timestamptz(3)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -199,6 +203,8 @@ model Program {
   code              String
   level             ProgramLevel
   durationSemesters Int          @map("duration_semesters")
+  totalCredits      Int?         @map("total_credits")
+  description       String       @default("")
   archivedAt        DateTime?    @map("archived_at") @db.Timestamptz(3)
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -251,12 +257,20 @@ model Batch {
   label           String
   section         String    @default("A")
   currentSemester Int       @map("current_semester")
+  /// Admission year, e.g. 2024 for the 2024–27 batch.
+  admissionYear   Int?      @map("admission_year")
+  capacity        Int?
+  /// The class teacher (advisor) of this section.
+  advisorId       String?   @map("advisor_id") @db.Uuid
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  program  Program          @relation(fields: [programId], references: [id], onDelete: Restrict)
-  students StudentProfile[]
+  program       Program          @relation(fields: [programId], references: [id], onDelete: Restrict)
+  advisor       User?            @relation("batchAdvisor", fields: [advisorId], references: [id], onDelete: SetNull)
+  students      StudentProfile[]
+  transfersFrom BatchTransfer[]  @relation("transferFrom")
+  transfersTo   BatchTransfer[]  @relation("transferTo")
 
   @@unique([programId, label, section])
   @@map("batches")
@@ -271,6 +285,7 @@ model User {
   email           String
   fullName        String     @map("full_name")
   avatarUrl       String?    @map("avatar_url")
+  phone           String     @default("")
   passwordHash    String?    @map("password_hash")
   status          UserStatus @default(INVITED)
   /// Bumped whenever roles/status change, so cached authorization can be invalidated.
@@ -313,10 +328,16 @@ model User {
   messagesDeleted   Message[]            @relation("messageDeleter")
   reactions         MessageReaction[]
   integrityRuns     IntegrityRun[]       @relation("integrityRunBy")
+  advisedBatches    Batch[]              @relation("batchAdvisor")
+  batchTransfers    BatchTransfer[]      @relation("transferStudent")
+  transfersMade     BatchTransfer[]      @relation("transferBy")
   integrityEntries  IntegrityEntry[]
   integrityVerdicts IntegrityPair[]      @relation("integrityVerdictBy")
 
   // Case-insensitive uniqueness is enforced by functional indexes in the migration.
+  quizzesAuthored Quiz[]        @relation("quizAuthor")
+  quizAttempts    QuizAttempt[] @relation("quizStudent")
+
   @@unique([institutionId, username])
   @@unique([institutionId, email])
   @@map("users")
@@ -456,6 +477,8 @@ model Course {
   integrityRuns         IntegrityRun[]
   /// Students of this course may message each other privately (teachers can turn it off).
   studentDirectMessages Boolean           @default(true) @map("student_direct_messages")
+
+  quizzes Quiz[]
 
   @@unique([semesterId, code])
   @@map("courses")
@@ -1390,4 +1413,145 @@ model IntegrityRegion {
 
   @@index([pairId])
   @@map("integrity_regions")
+}
+
+// ─────────────────────── Administration ───────────────────────
+
+/// A student moved from one batch (class/section) to another. Append-only history.
+model BatchTransfer {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  studentId   String   @map("student_id") @db.Uuid
+  fromBatchId String?  @map("from_batch_id") @db.Uuid
+  toBatchId   String   @map("to_batch_id") @db.Uuid
+  reason      String   @default("")
+  byId        String   @map("by_id") @db.Uuid
+  at          DateTime @default(now()) @db.Timestamptz(3)
+
+  student User   @relation("transferStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  from    Batch? @relation("transferFrom", fields: [fromBatchId], references: [id], onDelete: Restrict)
+  to      Batch  @relation("transferTo", fields: [toBatchId], references: [id], onDelete: Restrict)
+  by      User   @relation("transferBy", fields: [byId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, at])
+  @@map("batch_transfers")
+}
+
+/// A server error (HTTP 5xx) seen by the API, for the admin's error monitor. Purged by retention.
+model SystemError {
+  id      String   @id @default(uuid(7)) @db.Uuid
+  at      DateTime @default(now()) @db.Timestamptz(3)
+  method  String
+  path    String
+  status  Int
+  message String
+  traceId String?  @map("trace_id")
+  userId  String?  @map("user_id") @db.Uuid
+
+  @@index([at])
+  @@map("system_errors")
+}
+
+// ─────────────────────── Course quizzes ───────────────────────
+// A graded quiz in a course: choice questions are marked by the server, short answers by a
+// teacher. One attempt per student, saved as they go and submitted once. Students see their
+// marks only after the teacher releases results; the answer key never reaches them before.
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum QuizQuestionType {
+  CHOICE
+  SHORT
+}
+
+model Quiz {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  courseId          String     @map("course_id") @db.Uuid
+  title             String
+  instructions      String     @default("")
+  /// Optional deadline: after it nothing can be saved or submitted.
+  closesAt          DateTime?  @map("closes_at") @db.Timestamptz(3)
+  status            QuizStatus @default(DRAFT)
+  publishedAt       DateTime?  @map("published_at") @db.Timestamptz(3)
+  resultsReleasedAt DateTime?  @map("results_released_at") @db.Timestamptz(3)
+  createdById       String     @map("created_by_id") @db.Uuid
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy User           @relation("quizAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([courseId, status])
+  @@map("quizzes")
+}
+
+model QuizQuestion {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  quizId        String           @map("quiz_id") @db.Uuid
+  position      Int
+  type          QuizQuestionType
+  prompt        String
+  /// Choice texts (string[]) for CHOICE; empty for SHORT.
+  options       Json             @default("[]")
+  /// Index of the right option for CHOICE; null for SHORT. Never sent to students before release.
+  correctOption Int?             @map("correct_option")
+  marks         Decimal          @db.Decimal(5, 2)
+
+  quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers QuizAnswer[]
+
+  @@unique([quizId, position])
+  @@map("quiz_questions")
+}
+
+enum QuizAttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+model QuizAttempt {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  quizId      String            @map("quiz_id") @db.Uuid
+  studentId   String            @map("student_id") @db.Uuid
+  status      QuizAttemptStatus @default(IN_PROGRESS)
+  startedAt   DateTime          @default(now()) @map("started_at") @db.Timestamptz(3)
+  savedAt     DateTime          @default(now()) @map("saved_at") @db.Timestamptz(3)
+  submittedAt DateTime?         @map("submitted_at") @db.Timestamptz(3)
+  /// Sum of the marks given so far; kept current as answers are graded.
+  score       Decimal?          @db.Decimal(6, 2)
+  /// Set when every answer has marks (choice answers at once, short answers by a teacher).
+  gradedAt    DateTime?         @map("graded_at") @db.Timestamptz(3)
+
+  quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student User         @relation("quizStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  answers QuizAnswer[]
+
+  @@unique([quizId, studentId])
+  @@index([studentId])
+  @@map("quiz_attempts")
+}
+
+model QuizAnswer {
+  attemptId    String    @map("attempt_id") @db.Uuid
+  questionId   String    @map("question_id") @db.Uuid
+  /// The chosen option (CHOICE) or the written answer (SHORT).
+  choice       Int?
+  text         String?
+  /// Marked by the server for CHOICE questions.
+  autoMarks    Decimal?  @map("auto_marks") @db.Decimal(5, 2)
+  /// A teacher's marks; override autoMarks when set.
+  awardedMarks Decimal?  @map("awarded_marks") @db.Decimal(5, 2)
+  feedback     String    @default("")
+  gradedById   String?   @map("graded_by_id") @db.Uuid
+  gradedAt     DateTime? @map("graded_at") @db.Timestamptz(3)
+
+  attempt  QuizAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, questionId])
+  @@map("quiz_answers")
 }

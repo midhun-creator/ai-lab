@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MarksModule } from '../marks/marks.module.js';
+import { AttendanceExportService } from './attendance-export.service.js';
 import { AttendanceService } from './attendance.service.js';
 import { ClassManageService } from './class-manage.service.js';
 import { ContentService } from './content.service.js';
@@ -18,6 +19,7 @@ import { WorkspaceService } from './workspace.service.js';
     WorkspaceService,
     ContentService,
     AttendanceService,
+    AttendanceExportService,
     ClassManageService,
   ],
 })

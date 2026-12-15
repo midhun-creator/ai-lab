@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { CommandPalette } from './command-palette';
 import { ConversationMark } from '@/components/messages/conversation-mark';
 import { inboxTime, previewLine } from '@/components/messages/messages-meta';
-import { useMe } from '@/lib/auth-context';
+import { useAuth, useMe } from '@/lib/auth-context';
 import { messageQueries, useMessageStream } from '@/lib/messages';
 import { Count } from '@/components/ui/count';
 
@@ -75,12 +75,15 @@ export function HeaderActions({
   onSignOut: () => void;
   onReplayIntro: () => void;
 }) {
+  const { hasRole } = useAuth();
+  // Admins have no conversations: messaging is between students and teachers.
+  const learner = hasRole('STUDENT') || hasRole('TEACHER');
   return (
     <div className="relative flex w-full items-center gap-3 md:w-auto">
       <div className="flex min-w-0 flex-1 justify-end md:flex-none">
         <CommandPalette onSignOut={onSignOut} onReplayIntro={onReplayIntro} />
       </div>
-      <MessagesButton />
+      {learner && <MessagesButton />}
       <NotificationsButton />
     </div>
   );

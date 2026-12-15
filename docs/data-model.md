@@ -66,20 +66,22 @@ erDiagram
 
 ### Identity and institution
 
-| Table              | Key columns                                                                                 | Invariants                                               |
-| ------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `institutions`     | name, code, timezone, settings jsonb                                                        | —                                                        |
-| `departments`      | institution_id, name, code                                                                  | unique (institution_id, code)                            |
-| `programs`         | department_id, name, level (`DIPLOMA`/`DEGREE`/…), duration_semesters                       | —                                                        |
-| `academic_years`   | institution_id, label, starts_on, ends_on, status                                           | non-overlapping per institution                          |
-| `semesters`        | academic_year_id, number, starts_on, ends_on, status                                        | within year dates                                        |
-| `batches`          | program_id, label (e.g. "2024–27"), current_semester, section (A/B)                         | —                                                        |
-| `users`            | institution_id, username, email, full_name, password_hash (argon2id), status, last_login_at | unique lower(username), lower(email) per institution     |
-| `student_profiles` | user_id PK, registration_no, batch_id, enrolment_status                                     | unique registration_no per institution                   |
-| `staff_profiles`   | user_id PK, employee_no, department_id, designation                                         | unique employee_no                                       |
-| `role_assignments` | user_id, role, scope_type, scope_id, granted_by                                             | unique (user, role, scope)                               |
-| `user_sessions`    | user_id, refresh_token_hash, family_id, user_agent, ip, expires_at, revoked_at              | reusing a rotated refresh token revokes the whole family |
-| `auth_tokens`      | user_id, purpose (`INVITE`/`RESET`), token_hash, expires_at, used_at                        | single use                                               |
+| Table              | Key columns                                                                                                               | Invariants                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `institutions`     | name, code, timezone, settings jsonb (sections in [admin.md](admin.md#settings-the-institution-controls))                 | each section validated on read, defaults on failure      |
+| `departments`      | institution_id, name, code, description, email, phone, archived_at                                                        | unique (institution_id, code)                            |
+| `programs`         | department_id, name, code, level, duration_semesters, total_credits, description                                          | unique code per institution                              |
+| `academic_years`   | institution_id, label, starts_on, ends_on, status                                                                         | non-overlapping per institution                          |
+| `semesters`        | academic_year_id, number, starts_on, ends_on, status                                                                      | within year dates                                        |
+| `batches`          | program_id, label (e.g. "2024–27"), current_semester, section (A/B), admission_year, capacity, advisor_id (class teacher) | unique (program, label, section); students ≤ capacity    |
+| `batch_transfers`  | student_id, from_batch_id, to_batch_id, reason, by_id, at                                                                 | append-only history of class changes                     |
+| `system_errors`    | at, method, path, status, message, trace_id, user_id                                                                      | 5xx only, no request bodies; cleared by retention        |
+| `users`            | institution_id, username, email, full_name, password_hash (argon2id), status, last_login_at                               | unique lower(username), lower(email) per institution     |
+| `student_profiles` | user_id PK, registration_no, batch_id, enrolment_status                                                                   | unique registration_no per institution                   |
+| `staff_profiles`   | user_id PK, employee_no, department_id, designation                                                                       | unique employee_no                                       |
+| `role_assignments` | user_id, role, scope_type, scope_id, granted_by                                                                           | unique (user, role, scope)                               |
+| `user_sessions`    | user_id, refresh_token_hash, family_id, user_agent, ip, expires_at, revoked_at                                            | reusing a rotated refresh token revokes the whole family |
+| `auth_tokens`      | user_id, purpose (`INVITE`/`RESET`), token_hash, expires_at, used_at                                                      | single use                                               |
 
 ### Courses
 
@@ -129,21 +131,20 @@ erDiagram
 | `lab_submission_versions` | lab_submission_id, version_no, code, submitted_at                                                                                                   | **immutable once submitted** |
 | `lab_reviews`             | lab_submission_id, version_id, reviewer_id, decision (`COMMENT`/`CORRECTION`/`VERIFY`), comment, marks                                              | append-only                  |
 
-### Quizzes
+### Quizzes (built 14 Dec 2026)
 
-| Table                 | Key columns                                                                                                                                                                   | Invariants                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `question_categories` | course_id, parent_id, name                                                                                                                                                    | tree                                                        |
-| `questions`           | category_id, current_version_id, status                                                                                                                                       | —                                                           |
-| `question_versions`   | question_id, version_no, type (`MCQ_SINGLE`/`MCQ_MULTI`/`TRUE_FALSE`/`SHORT`/`NUMERICAL`/`ESSAY`), stem, payload jsonb (options, answers, tolerance), default_marks, feedback | immutable; attempts reference versions                      |
-| `quizzes`             | activity_id, opens_at, closes_at, time_limit_sec, max_attempts, shuffle, navigation (`FREE`/`SEQUENTIAL`), review_options jsonb, grading_method (`HIGHEST`/`LAST`/`AVERAGE`)  | —                                                           |
-| `quiz_slots`          | quiz_id, position, question_id (fixed) or category_id + count (random), marks                                                                                                 | —                                                           |
-| `quiz_attempts`       | quiz_id, student_id, attempt_no, status, started_at, deadline_at, submitted_at, score, layout jsonb (frozen question versions and order)                                      | unique (quiz, student, attempt_no); at most one IN_PROGRESS |
-| `attempt_answers`     | attempt_id, slot_no, question_version_id, response jsonb, saved_at, marks_awarded, graded_by                                                                                  | —                                                           |
+Graded, untimed course quizzes ([quizzes.md](quizzes.md)). The question bank, random slots and several attempts of the earlier plan are not built.
+
+| Table            | Key columns                                                                                                                       | Invariants                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `quizzes`        | course_id, title, instructions, closes_at (optional), status (`DRAFT`/`PUBLISHED`), published_at, results_released_at, created_by | questions locked and unpublish refused once any attempt exists; only an unanswered draft is deleted |
+| `quiz_questions` | quiz_id, position, type (`CHOICE`/`SHORT`), prompt, options jsonb, correct_option, marks                                           | unique (quiz, position); `correct_option` never leaves the server before release                   |
+| `quiz_attempts`  | quiz_id, student_id, status (`IN_PROGRESS`/`SUBMITTED`), started_at, saved_at, submitted_at, score, graded_at                       | unique (quiz, student); submit is one conditional update, so it happens once                       |
+| `quiz_answers`   | attempt_id, question_id, choice, text, auto_marks, awarded_marks, feedback, graded_by, graded_at                                  | primary key (attempt, question); awarded_marks overrides auto_marks                                |
 
 ### Exams (exam mode, built 12 Dec 2026)
 
-Proctored online exams, one attempt per student. Separate from the quiz tables above, which are still a plan.
+Proctored online exams, one attempt per student. Separate from the quiz tables above.
 
 | Table            | Key columns                                                                                                                                                                                                                          | Invariants                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |

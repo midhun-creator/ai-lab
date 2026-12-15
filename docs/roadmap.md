@@ -270,7 +270,7 @@ Every feature found in the team's earlier prototype, and where it is built.
 | Attendance threshold and late rules    | Phase 2                   | Default 75%; does "late" count as present?                                                                                           |
 | Programming languages in the workspace | Phase 3                   | Python only for the demo, or also C, C++, Java                                                                                       |
 | Hardware APIs                          | Phase 4 (draft by 15 Dec) | What the hardware team builds for execution (the prototype assumed Judge0) and AI (the prototype assumed a local Ollama/Gemma model) |
-| Quizzes vs exams                       | Phase 5                   | One assessment system with a "proctored exam" setting (recommended), or two separate features                                        |
+| Quizzes vs exams                       | Phase 5                   | One assessment system with a "proctored exam" setting (recommended), or two separate features. **Built as two features on 14 Dec 2026** ([quizzes.md](quizzes.md)); team to confirm |
 | CGPA                                   | Phase 5                   | Calculated by AI LAB, imported from the college system, or not shown                                                                 |
 | Final delivery date                    | Before Phase 5            | Phase 5 dates in January                                                                                                             |
 

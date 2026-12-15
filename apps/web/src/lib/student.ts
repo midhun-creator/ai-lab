@@ -15,6 +15,7 @@ import type {
   ResourceDetail,
   TodayResponse,
   TutorStatus,
+  StudentSubmissionItem,
 } from '@ailab/contracts';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
@@ -23,6 +24,11 @@ import { api } from './api';
 const S = ['student'] as const;
 
 export const studentQueries = {
+  submissions: () =>
+    queryOptions({
+      queryKey: [...S, 'submissions'],
+      queryFn: () => api<StudentSubmissionItem[]>('/student/submissions'),
+    }),
   today: () =>
     queryOptions({
       queryKey: [...S, 'today'],

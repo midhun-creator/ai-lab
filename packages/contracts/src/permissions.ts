@@ -94,6 +94,8 @@ export type Permission = (typeof PERMISSIONS)[number];
 const P = (...p: Permission[]) => p;
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  // Main Admin: runs the institution (departments, people, roles, settings, oversight) and
+  // course administration (create, archive, staff, enrolment). No teaching or grading.
   INSTITUTION_ADMIN: P(
     'institution.manage',
     'department.manage',
@@ -110,24 +112,14 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'course.create',
     'course.archive',
     'course.read',
-    'course.update',
     'course.staff.manage',
     'course.enrolment.manage',
     'course.members.read',
-    'resource.manage',
-    'resource.read',
-    'assignment.manage',
-    'assignment.read',
-    'submission.read',
-    'experiment.manage',
-    'experiment.read',
-    'labwork.read',
-    'questionbank.manage',
-    'quiz.manage',
-    'quiz.attempt.read',
     'gradebook.read',
     'gradebook.export',
   ),
+  // HOD / Coordinator: enrolment and department records in their own department. No course
+  // creation, content, teaching, grading or role assignment. Teaching needs an explicit TEACHER role.
   DEPARTMENT_ADMIN: P(
     'department.manage',
     'batch.manage',
@@ -136,28 +128,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'user.import',
     'user.update',
     'user.suspend',
-    'role.assign',
     'audit.read',
-    'course.create',
-    'course.archive',
     'course.read',
-    'course.update',
-    'course.staff.manage',
     'course.enrolment.manage',
     'course.members.read',
-    'resource.manage',
-    'resource.read',
-    'assignment.manage',
-    'assignment.read',
-    'submission.read',
-    'experiment.manage',
-    'experiment.read',
-    'labwork.read',
-    'questionbank.manage',
-    'quiz.manage',
-    'quiz.attempt.read',
-    'gradebook.read',
-    'gradebook.export',
   ),
   // Institution-level identity roles grant no course access by themselves.
   TEACHER: P(),

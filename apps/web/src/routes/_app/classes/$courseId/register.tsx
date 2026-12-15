@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { ExportAttendanceDialog } from '@/components/teaching/export-attendance-dialog';
 import { SessionDialog } from '@/components/teaching/session-dialog';
 import { SessionBoard, useDayRange } from '@/components/teaching/session-list';
 import { QueryView } from '@/components/ui/query-view';
@@ -24,7 +25,10 @@ function ClassRegister() {
           Everyone starts as present; mark who was absent or late. The last six weeks and the next
           two.
         </p>
-        {c.data?.role === 'TEACHER' && <SessionDialog courseId={courseId} />}
+        <div className="flex flex-wrap gap-2">
+          <ExportAttendanceDialog courseId={courseId} />
+          {c.data?.role === 'TEACHER' && <SessionDialog courseId={courseId} />}
+        </div>
       </div>
       <QueryView query={q} skeleton={<Skeleton className="h-96 rounded-card" />}>
         {(s) => (

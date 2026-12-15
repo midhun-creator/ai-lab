@@ -1,13 +1,10 @@
 import type { RosterRow } from '@ailab/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { Search, UserMinus, UsersRound } from 'lucide-react';
+import { Search, UsersRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { AddStudents } from '@/components/teaching/add-students';
-import { ConfirmDialog } from '@/components/teaching/confirm-dialog';
 import { Meter, RiskBadges } from '@/components/teaching/parts';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -15,7 +12,7 @@ import { QueryView } from '@/components/ui/query-view';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { layout, table, text } from '@/design/system';
-import { teacherQueries, useUnenrol } from '@/lib/teacher';
+import { teacherQueries } from '@/lib/teacher';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/_app/classes/$courseId/students')({
@@ -24,12 +21,13 @@ export const Route = createFileRoute('/_app/classes/$courseId/students')({
 
 type Filter = 'all' | 'risk';
 
-/** The class roll with each student's standing: attendance, work handed in, lab, flags. */
+/**
+ * The class roll with each student's standing: attendance, work handed in, lab, flags.
+ * Read-only: enrolment is done by the HOD or the Main Admin in the admin console.
+ */
 function ClassStudents() {
   const { courseId } = Route.useParams();
   const q = useQuery(teacherQueries.roster(courseId));
-  const cls = useQuery(teacherQueries.class(courseId)).data;
-  const teacher = cls?.role === 'TEACHER';
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   return (
@@ -62,29 +60,20 @@ function ClassStudents() {
                     className="pl-10"
                   />
                 </label>
-                {teacher && (
-                  <AddStudents courseId={courseId} published={cls.course.status === 'PUBLISHED'} />
-                )}
               </div>
             </div>
             {r.rows.length ? (
               <Roster
-                courseId={courseId}
                 rows={r.rows}
                 threshold={r.threshold}
                 query={query}
                 risk={filter === 'risk'}
-                canRemove={teacher}
               />
             ) : (
               <EmptyState
                 icon={UsersRound}
                 title="No students yet"
-                description={
-                  teacher
-                    ? 'Add students one by one or a whole batch at once.'
-                    : 'The course teacher adds students to the course.'
-                }
+                description="Your HOD or the Main Admin enrols students in this course."
               />
             )}
           </div>
@@ -95,22 +84,16 @@ function ClassStudents() {
 }
 
 function Roster({
-  courseId,
   rows,
   threshold,
   query,
   risk,
-  canRemove,
 }: {
-  courseId: string;
   rows: RosterRow[];
   threshold: number;
   query: string;
   risk: boolean;
-  canRemove: boolean;
 }) {
-  const unenrol = useUnenrol(courseId);
-  const [removing, setRemoving] = useState<RosterRow['student'] | null>(null);
   const shown = useMemo(() => {
     const t = query.trim().toLowerCase();
     return rows.filter(
@@ -145,11 +128,6 @@ function Roster({
               <th className={cn(table.th, 'text-right')}>Assignments</th>
               <th className={cn(table.th, 'text-right')}>Lab verified</th>
               <th className={table.th}>Standing</th>
-              {canRemove && (
-                <th className={table.th}>
-                  <span className="sr-only">Remove</span>
-                </th>
-              )}
             </tr>
           </thead>
           <tbody>
@@ -191,33 +169,11 @@ function Roster({
                 <td className={table.td}>
                   <RiskBadges risk={r.risk} />
                 </td>
-                {canRemove && (
-                  <td className={cn(table.td, 'w-12 text-right')}>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Remove ${r.student.fullName} from the course`}
-                      title="Remove from the course"
-                      onClick={() => setRemoving(r.student)}
-                    >
-                      <UserMinus aria-hidden />
-                    </Button>
-                  </td>
-                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <ConfirmDialog
-        open={!!removing}
-        onOpenChange={(o) => !o && setRemoving(null)}
-        title={`Remove ${removing?.fullName ?? ''}?`}
-        description="They stop seeing the course. Their attendance, submissions and marks are kept, and adding them back restores them."
-        confirm="Remove"
-        done="Removed from the course"
-        onConfirm={() => unenrol.mutateAsync(removing!.id)}
-      />
     </Card>
   );
 }

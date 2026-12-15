@@ -1,4 +1,5 @@
 import { useRouterState } from '@tanstack/react-router';
+import { Wrench } from 'lucide-react';
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { TutorCaption, TutorSidebar } from '@/components/tutor/tutor-panel';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -11,6 +12,7 @@ import { BottomBar, IconRail } from './shell/icon-rail';
 import { cn } from '@/lib/utils';
 import { IntroOverlay, useIntro } from './shell/intro';
 import { useRowGlide } from '@/design/glide';
+import { surface } from '@/design/system';
 import { usePointerEffects } from '@/design/pointer-effects';
 import { TitleSlotContext } from './shell/page-header';
 
@@ -23,8 +25,12 @@ export const SIGNED_OUT_KEY = 'ailab-signed-out';
  * (DESIGN.md §7).
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { logout, hasRole } = useAuth();
-  const isStudent = hasRole('STUDENT');
+  const { logout, hasRole, state } = useAuth();
+  const me = state.status === 'authenticated' ? state.me : null;
+  // The tutor is for students, and only while the institution allows it (admin → Access).
+  const isStudent = hasRole('STUDENT') && me?.access.student.aiTutor !== false;
+  const isAdmin = hasRole('INSTITUTION_ADMIN') || hasRole('DEPARTMENT_ADMIN');
+  const closed = !!me?.maintenance.enabled && !isAdmin;
   // One key per page, not per URL: a page's own tabs (a course's sections) change the URL
   // without rebuilding the page around them. The first match below the layout is the page.
   const pageKey = useRouterState({
@@ -103,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </header>
               <TitleSlotContext.Provider value={titleSlot}>
                 <main id="main" key={`${pageKey}:${intro.runId}`} className="page-main min-w-0">
-                  {children}
+                  {closed ? <MaintenanceNotice message={me!.maintenance.message} /> : children}
                 </main>
               </TitleSlotContext.Provider>
             </div>
@@ -115,5 +121,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       {isStudent && <TutorCaption />}
       <IntroOverlay phase={intro.phase} setPhase={intro.setPhase} onCovered={intro.onCovered} />
     </TooltipProvider>
+  );
+}
+
+/** While an admin has the app in maintenance, students and teachers see this instead of pages. */
+function MaintenanceNotice({ message }: { message: string }) {
+  return (
+    <section className={cn(surface.cardSolid, 'mx-auto mt-10 max-w-xl p-8 text-center')}>
+      <Wrench className="mx-auto size-8 text-ink-muted" aria-hidden />
+      <h1 className="mt-4 text-2xl font-semibold">Down for maintenance</h1>
+      <p className="mt-2 text-md text-ink-muted">
+        {message ||
+          'The app is closed for maintenance for a short while. Your work is saved; please come back soon.'}
+      </p>
+    </section>
   );
 }

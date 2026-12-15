@@ -23,8 +23,8 @@ import {
 import { fileRef } from '../files/files.service.js';
 import { AppError } from '../common/app-error.js';
 import { AuditService } from '../audit/audit.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { StorageService } from '../storage/storage.service.js';
-import { env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   ASSIGNMENT_LABEL,
@@ -68,12 +68,11 @@ export class StudentService {
     private readonly ctx: StudentContextLoader,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    private readonly settings: SettingsService,
   ) {}
 
   private async threshold(institutionId: string) {
-    const inst = await this.prisma.institution.findUniqueOrThrow({ where: { id: institutionId } });
-    const t = (inst.settings as { attendanceThreshold?: number }).attendanceThreshold;
-    return typeof t === 'number' ? t : 75;
+    return (await this.settings.get(institutionId)).academic.attendanceThreshold;
   }
 
   /* ───────────── Courses ───────────── */
@@ -150,12 +149,20 @@ export class StudentService {
   }
 
   async papers(userId: string, courseId: string): Promise<QuestionPaperItem[]> {
+    await this.settings.assertStudentFeature(
+      await this.settings.institutionOf(userId),
+      'questionPapers',
+    );
     const c = await this.ctx.load(userId);
     const course = c.course(courseId);
     return (await this.publishedPapers(course.id)).map(paperItem);
   }
 
   async paper(userId: string, id: string): Promise<QuestionPaperDetail> {
+    await this.settings.assertStudentFeature(
+      await this.settings.institutionOf(userId),
+      'questionPapers',
+    );
     const c = await this.ctx.load(userId);
     const p = await this.prisma.questionPaper.findFirst({
       where: { id, status: 'PUBLISHED' },
@@ -306,7 +313,9 @@ export class StudentService {
           versionNo: r.version.versionNo,
         })),
       },
-      executionAvailable: !!env().EXECUTION_GATEWAY_URL,
+      executionAvailable: !!(await this.settings.executionGatewayUrl(
+        await this.settings.institutionOf(userId),
+      )),
     };
   }
 
@@ -327,7 +336,9 @@ export class StudentService {
   async run(userId: string, id: string) {
     const c = await this.ctx.load(userId);
     c.activity(id, 'EXPERIMENT');
-    if (!env().EXECUTION_GATEWAY_URL) {
+    const institutionId = await this.settings.institutionOf(userId);
+    await this.settings.assertStudentFeature(institutionId, 'codeExecution');
+    if (!(await this.settings.executionGatewayUrl(institutionId))) {
       throw new AppError(
         ErrorCode.SERVICE_UNAVAILABLE,
         'Code execution is not connected yet. Your code is saved; you can run it once the lab server is online.',
@@ -1032,7 +1043,7 @@ export class StudentService {
       select: { activityId: true, number: true, vivaQuestions: true, practiceQuiz: true },
     });
     return {
-      aiAvailable: !!env().AI_GATEWAY_URL,
+      aiAvailable: !!(await this.settings.aiGatewayUrl(await this.settings.institutionOf(userId))),
       experiments: open.map((x) => {
         const e = exps.find((y) => y.activityId === x.activity.id)!;
         return {

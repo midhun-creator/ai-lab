@@ -6,6 +6,7 @@ import { AppError } from '../common/app-error.js';
 import type { RequestMeta } from '../common/decorators.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { Principal } from '../iam/principal.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { PrismaService, type Tx } from '../prisma/prisma.service.js';
 import { asKey, courseRef, markComponents, needsReview, totalOf } from './exam-common.js';
 
@@ -21,6 +22,7 @@ export class ExamAuthoringService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async assertStaff(userId: string, courseId: string) {
@@ -166,6 +168,7 @@ export class ExamAuthoringService {
   }
 
   async create(p: Principal, courseId: string, d: Draft, meta: RequestMeta) {
+    await this.settings.assertTeacherFeature(p.institutionId, 'createExams');
     const course = await this.assertStaff(p.userId, courseId);
     this.checkComponent(course.assessment, d.marksComponent);
     const id = await this.prisma.$transaction(async (tx) => {

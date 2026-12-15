@@ -15,6 +15,7 @@ import { field, layout, text } from '@/design/system';
 import { ApiError } from '@/lib/api';
 import { useCreateExperiment, useUpdateExperiment } from '@/lib/teacher';
 import { cn } from '@/lib/utils';
+import { useMe } from '@/lib/auth-context';
 
 type Lang = NonNullable<CreateExperimentRequest['language']>;
 const LANGS: { value: Lang; label: string }[] = [
@@ -64,7 +65,8 @@ export function ExperimentForm({
   const [aim, setAim] = useState(editing?.aim ?? '');
   const [theory, setTheory] = useState(editing?.theory ?? '');
   const [algorithm, setAlgorithm] = useState(editing?.algorithm ?? '');
-  const [language, setLanguage] = useState<Lang>((editing?.language as Lang) ?? 'python');
+  const defaultLanguage = useMe().policy.experimentLanguage;
+  const [language, setLanguage] = useState<Lang>((editing?.language as Lang) ?? defaultLanguage);
   const [starterCode, setStarterCode] = useState(editing?.starterCode ?? '');
   const [expectedOutput, setExpectedOutput] = useState(editing?.expectedOutput ?? '');
   const [due, setDue] = useState(() => (editing ? toLocalInput(editing.dueAt) : defaultDue()));

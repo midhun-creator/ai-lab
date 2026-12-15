@@ -346,7 +346,8 @@ export const CreateExperimentSchema = z.object({
   theory: z.string().trim().max(50_000).default(''),
   algorithm: z.string().trim().max(50_000).default(''),
   expectedOutput: z.string().max(10_000).default(''),
-  language: z.enum(['python', 'c', 'cpp', 'java', 'javascript']).default('python'),
+  /** Omitted: the institution's default language. */
+  language: z.enum(['python', 'c', 'cpp', 'java', 'javascript']).optional(),
   starterCode: z.string().max(50_000).default(''),
   dueAt: z.iso.datetime({ offset: true }),
   maxMarks: z.number().int().min(1).max(100),
@@ -449,20 +450,6 @@ export const UpdateClassSchema = z
   .refine((v) => Object.keys(v).length > 0, 'Nothing to change.');
 export type UpdateClassRequest = z.input<typeof UpdateClassSchema>;
 
-/** Students who could be added to a class, and the batches they come in. */
-export interface EnrolCandidates {
-  students: (ReviewStudent & { batch: string | null })[];
-  batches: { id: string; label: string; students: number; notEnrolled: number }[];
-}
-
-export const EnrolSchema = z
-  .object({
-    studentIds: z.array(z.uuid()).max(500).default([]),
-    batchId: z.uuid().nullable().default(null),
-  })
-  .refine((v) => v.studentIds.length > 0 || !!v.batchId, 'Choose students or a batch.');
-export type EnrolRequest = z.input<typeof EnrolSchema>;
-
 /** A reading, link, video or PDF, as the teacher edits it. */
 export interface TeacherResource {
   id: string;
@@ -533,4 +520,60 @@ export type UpdateAssignmentRequest = z.input<typeof UpdateAssignmentSchema>;
 export interface TeacherPaper extends TeacherPaperItem {
   body: string;
   file: FileRef | null;
+}
+
+/* ───────────── Attendance export (docs/attendance-export.md) ───────────── */
+
+const IsoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-14.');
+
+/**
+ * Either one session (`sessionId`) or every saved session from `from` to `to` (dates in the
+ * institution's time zone, both included, at most a year).
+ */
+export const AttendanceExportQuerySchema = z
+  .object({
+    sessionId: z.uuid().optional(),
+    from: IsoDay.optional(),
+    to: IsoDay.optional(),
+  })
+  .superRefine((q, ctx) => {
+    if (q.sessionId) {
+      if (q.from || q.to)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['sessionId'],
+          message: 'Choose a session or a date range, not both.',
+        });
+      return;
+    }
+    if (!q.from) ctx.addIssue({ code: 'custom', path: ['from'], message: 'Choose the first day.' });
+    if (!q.to) ctx.addIssue({ code: 'custom', path: ['to'], message: 'Choose the last day.' });
+    if (q.from && q.to) {
+      const days = (Date.parse(q.to) - Date.parse(q.from)) / 864e5;
+      if (Number.isNaN(days))
+        ctx.addIssue({ code: 'custom', path: ['from'], message: 'Use real dates.' });
+      else if (days < 0)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['to'],
+          message: 'The last day must be on or after the first.',
+        });
+      else if (days > 366)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['to'],
+          message: 'Export at most one year at a time.',
+        });
+    }
+  });
+export type AttendanceExportQuery = z.input<typeof AttendanceExportQuerySchema>;
+
+/** What an export would contain, so the dialog can say so before downloading. */
+export interface AttendanceExportSummary {
+  /** Sessions with a saved register: these are exported. */
+  saved: number;
+  /** Sessions in the range whose register was never saved: left out. */
+  unsaved: number;
+  students: number;
+  filename: string;
 }

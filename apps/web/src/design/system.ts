@@ -209,10 +209,70 @@ export const statusTone: Record<string, Tone> = {
   Running: 'info',
   Checked: 'success',
   'Not checked': 'neutral',
-  // People
+  // People and periods (admin console)
   Active: 'success',
   Suspended: 'danger',
+  Archived: 'neutral',
+  Invited: 'info',
+  Planned: 'info',
+  Closed: 'neutral',
+  Published: 'success',
+  Inactive: 'neutral',
+  Withdrawn: 'neutral',
 };
+
+/* ───────────────────────── Admin console ───────────────────────── */
+
+/**
+ * The admin console (DESIGN.md §10). Same tokens as every page, a different working
+ * shape: a compact header, an index of sections beside the work, a ledger of figures
+ * instead of KPI cards, and dense solid tables. Nothing here is glass.
+ */
+export const adminConsole = {
+  /** Two columns from xl: the index, then the work. */
+  frame: 'grid min-w-0 gap-5 xl:grid-cols-[232px_minmax(0,1fr)] xl:items-start',
+  /** The section index: one solid column that stays in view. */
+  index: 'glass-block solid rounded-card p-3 xl:sticky xl:top-4',
+  indexGroup:
+    'px-3 pb-1.5 pt-4 first:pt-1 text-xs font-semibold uppercase tracking-[0.06em] text-ink-faint',
+  indexItem:
+    'relative flex h-10 items-center gap-3 rounded-tile px-3 text-md font-medium text-ink-muted transition-colors duration-[var(--dur-micro)] hover:bg-surface-hover hover:text-ink [&_svg]:size-[18px] [&_svg]:shrink-0',
+  indexActive: 'bg-shell text-ink',
+  /** The thin bar marking the current section. */
+  indexMark: 'absolute inset-y-2 left-0 w-[3px] rounded-full bg-accent',
+  indexCount: 'ml-auto text-sm tabular text-ink-faint',
+  /** Below xl the index becomes one scrolling row of chips. */
+  strip: 'flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]',
+  chip: 'inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-md font-medium text-ink-muted [&_svg]:size-4',
+  chipActive: 'border-primary bg-primary text-primary-foreground',
+  /** Compact page title in the shell's header row. */
+  title: 'text-3xl font-semibold tracking-[-0.01em]',
+  crumbs: 'flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink-muted',
+  /** Status capsules beside the title: scope, term, health. */
+  meta: 'inline-flex h-8 items-center gap-2 rounded-full border border-line-soft bg-surface px-3 text-sm font-medium text-ink',
+  /** A ledger: figures in one solid strip, divided by hairlines. */
+  ledger: 'glass-block solid rounded-card grid divide-line-soft overflow-hidden',
+  ledgerCell: 'flex min-w-0 flex-col gap-1 px-5 py-4',
+  ledgerValue: 'text-3xl font-semibold tracking-[-0.01em] tabular',
+  /** A working panel: solid, compact header, flush content. */
+  panel: 'glass-block solid rounded-card',
+  panelHead:
+    'flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-5 py-3.5',
+  panelTitle: 'text-lg font-semibold',
+  toolbar: 'flex flex-wrap items-center gap-2',
+  /** Compact field for toolbars and inline forms. */
+  control:
+    'h-9 rounded-input border border-line bg-surface px-3 text-md text-ink transition-[border-color,box-shadow] duration-[var(--dur-micro)] hover:border-line-strong focus-visible:border-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-soft',
+  /** Identifiers: codes, registration numbers, trace ids. */
+  mono: 'font-mono text-sm text-ink-muted',
+  dot: 'inline-block size-2 shrink-0 rounded-full',
+  dotTone: {
+    ok: 'bg-success',
+    warn: 'bg-warning',
+    bad: 'bg-danger',
+    off: 'bg-ink-faint',
+  },
+} as const;
 
 /* ───────────────────────── Code similarity ───────────────────────── */
 

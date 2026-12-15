@@ -45,6 +45,8 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => v || undefined),
+  /** Where `pnpm backup` writes (admin → System lists and verifies them). Default: <repo>/backups. */
+  BACKUP_DIR: z.string().default(''),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

@@ -118,7 +118,10 @@ describe('authenticated requests', () => {
     const me = await http().get('/v1/me').set('authorization', `Bearer ${body.accessToken}`);
     expect(me.status).toBe(200);
     expect(me.body.user.username).toBe(user.username);
-    expect(me.body.permissions).toContain('course.create');
+    // HOD / Coordinator: enrolment and department records, not course creation or roles.
+    expect(me.body.permissions).toContain('course.enrolment.manage');
+    expect(me.body.permissions).not.toContain('course.create');
+    expect(me.body.permissions).not.toContain('role.assign');
     expect(me.body.permissions).not.toContain('institution.manage');
   });
 

@@ -480,3 +480,44 @@ export interface TutorStatus {
   experiment: TutorExperimentRef | null;
   suggestions: string[];
 }
+
+/* ───────────── My submissions (docs/student-submissions.md) ───────────── */
+
+export type SubmissionKind = 'ASSIGNMENT' | 'LAB';
+/**
+ * One stage for both kinds, so they can be filtered together:
+ * DRAFT (started, not sent) · SUBMITTED (with the teacher, not picked up) · IN_REVIEW (being
+ * marked or reviewed) · RETURNED (sent back: a returned assignment or a lab correction) ·
+ * COMPLETED (graded and released, or verified).
+ */
+export type SubmissionStage = 'DRAFT' | 'SUBMITTED' | 'IN_REVIEW' | 'RETURNED' | 'COMPLETED';
+
+export const SUBMISSION_STAGE_LABEL: Record<SubmissionStage, string> = {
+  DRAFT: 'Draft',
+  SUBMITTED: 'Submitted',
+  IN_REVIEW: 'Under review',
+  RETURNED: 'Returned',
+  COMPLETED: 'Completed',
+};
+
+export interface StudentSubmissionItem {
+  /** The assignment or experiment (activity) id: links go to its own page. */
+  id: string;
+  kind: SubmissionKind;
+  title: string;
+  course: CourseRef;
+  stage: SubmissionStage;
+  /** The status in the words of its own page (Graded, Correction required, Verified …). */
+  status: string;
+  /** Latest version sent to the teacher; null for a draft never sent. */
+  submittedAt: string | null;
+  /** Latest change: a save, a submission or a teacher's decision. */
+  updatedAt: string;
+  version: number;
+  /** Only once released (assignments) or given (labs). */
+  marks: number | null;
+  maxMarks: number;
+  /** Released feedback (assignments) or the latest review comment (labs). */
+  feedback: string | null;
+  late: boolean;
+}

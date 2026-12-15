@@ -3,6 +3,7 @@ import {
   Bell,
   BookOpen,
   Bot,
+  Building2,
   CalendarCheck,
   CalendarDays,
   ClipboardCheck,
@@ -10,10 +11,18 @@ import {
   FlaskConical,
   GraduationCap,
   House,
+  Inbox,
+  KeyRound,
+  Landmark,
   LayoutDashboard,
   Library,
   MessageCircleMore,
   ListChecks,
+  ListTodo,
+  Network,
+  ScrollText,
+  Server,
+  Upload,
   UsersRound,
   Palette,
   ScanSearch,
@@ -28,19 +37,22 @@ import { useAuth } from '@/lib/auth-context';
 
 type Role = MeResponse['roles'][number]['role'];
 
-// The admin section is not built yet (being planned); admin roles get no sections for now.
-const ALL: Role[] = ['STUDENT', 'TEACHER'];
+/** Everyone signed in. Admins run the college from the admin console (docs/admin.md). */
+const ALL: Role[] = ['STUDENT', 'TEACHER', 'INSTITUTION_ADMIN', 'DEPARTMENT_ADMIN'];
+const ADMIN: Role[] = ['INSTITUTION_ADMIN', 'DEPARTMENT_ADMIN'];
+const IA: Role[] = ['INSTITUTION_ADMIN'];
 const STUDENT: Role[] = ['STUDENT'];
 const TEACHER: Role[] = ['TEACHER'];
 const LEARNING: Role[] = ['STUDENT', 'TEACHER'];
 
-export type NavGroup = 'learn' | 'workspace' | 'assess' | 'people' | 'plan' | 'insights';
+export type NavGroup = 'admin' | 'learn' | 'workspace' | 'assess' | 'people' | 'plan' | 'insights';
 
 /**
  * Sidebar headings, in order. Students learn and plan; teachers run a workspace, assess and
  * look after people. A group shows only when it has sections for the person signed in.
  */
 export const NAV_GROUPS: { id: NavGroup; label: string }[] = [
+  { id: 'admin', label: 'Administration' },
   { id: 'learn', label: 'Learn' },
   { id: 'workspace', label: 'Workspace' },
   { id: 'assess', label: 'Assess' },
@@ -74,6 +86,8 @@ export interface Section {
   exact?: boolean;
   /** Opens something instead of navigating (the AI tutor sidebar). */
   action?: 'tutor';
+  /** Hidden when the institution switched the feature off (admin → Access and roles). */
+  enabled?: (access: MeResponse['access']) => boolean;
 }
 
 /**
@@ -83,6 +97,17 @@ export interface Section {
  * Full-screen modes (lab workspace, exam) are entered from their pages, not from here.
  */
 export const SITE_MAP: Section[] = [
+  {
+    to: '/admin',
+    label: 'Admin console',
+    icon: Building2,
+    roles: ADMIN,
+    phase: 5,
+    live: true,
+    place: 'main',
+    group: 'admin',
+    hint: 'Run the institution: people, departments, courses, settings',
+  },
   {
     to: '/',
     label: 'Today',
@@ -153,6 +178,17 @@ export const SITE_MAP: Section[] = [
     hint: 'Work to do and submissions',
   },
   {
+    to: '/submissions',
+    label: 'Submissions',
+    icon: Inbox,
+    roles: STUDENT,
+    phase: 3,
+    live: true,
+    place: 'main',
+    group: 'learn',
+    hint: 'Everything you have handed in, with marks and feedback',
+  },
+  {
     to: '/lab',
     label: 'Lab',
     icon: FlaskConical,
@@ -162,6 +198,17 @@ export const SITE_MAP: Section[] = [
     place: 'main',
     group: 'learn',
     hint: 'Experiments, code and reviews',
+  },
+  {
+    to: '/quizzes',
+    label: 'Quizzes',
+    icon: ListTodo,
+    roles: STUDENT,
+    phase: 5,
+    live: true,
+    place: 'main',
+    group: 'learn',
+    hint: 'Course quizzes and results',
   },
   {
     to: '/review',
@@ -197,6 +244,7 @@ export const SITE_MAP: Section[] = [
     group: 'learn',
     hint: 'Ask anything, viva practice and quizzes (⌘J)',
     action: 'tutor',
+    enabled: (a) => a.student.aiTutor,
   },
   {
     to: '/attendance',
@@ -230,6 +278,7 @@ export const SITE_MAP: Section[] = [
     place: 'main',
     group: 'assess',
     hint: 'Find students who handed in the same code',
+    enabled: (a) => a.teacher.runIntegrity,
   },
   {
     to: '/exams',
@@ -279,7 +328,7 @@ export const SITE_MAP: Section[] = [
     to: '/reports',
     label: 'Performance',
     icon: BarChart3,
-    roles: ALL,
+    roles: LEARNING,
     phase: 5,
     live: STUDENT,
     place: 'main',
@@ -291,7 +340,7 @@ export const SITE_MAP: Section[] = [
     to: '/messages',
     label: 'Messages',
     icon: MessageCircleMore,
-    roles: ALL,
+    roles: LEARNING,
     phase: 3,
     live: true,
     place: 'hidden',
@@ -334,21 +383,95 @@ export const SITE_MAP: Section[] = [
   },
 ];
 
+/** Admin console sections: in the palette, not the rail (the console has its own index). */
+const ADMIN_PAGES: { to: string; label: string; hint: string; icon: LucideIcon; roles: Role[] }[] =
+  [
+    {
+      to: '/admin/people',
+      label: 'People',
+      hint: 'Admin · students, teachers, admins',
+      icon: UsersRound,
+      roles: ADMIN,
+    },
+    {
+      to: '/admin/people/import',
+      label: 'Import people',
+      hint: 'Admin · CSV of students or teachers',
+      icon: Upload,
+      roles: ADMIN,
+    },
+    {
+      to: '/admin/departments',
+      label: 'Departments',
+      hint: 'Admin · HOD / Coordinators and statistics',
+      icon: Building2,
+      roles: ADMIN,
+    },
+    {
+      to: '/admin/structure',
+      label: 'Academic structure',
+      hint: 'Admin · years, semesters, programs, classes',
+      icon: Network,
+      roles: ADMIN,
+    },
+    {
+      to: '/admin/teaching',
+      label: 'Courses and teaching',
+      hint: 'Admin · staff, enrolment, workload',
+      icon: Library,
+      roles: ADMIN,
+    },
+    {
+      to: '/admin/access',
+      label: 'Access and roles',
+      hint: 'Admin · what people can use, passwords',
+      icon: KeyRound,
+      roles: ADMIN,
+    },
+    {
+      to: '/admin/audit',
+      label: 'Audit log',
+      hint: 'Admin · every change, who and when',
+      icon: ScrollText,
+      roles: ADMIN,
+    },
+    {
+      to: '/admin/institution',
+      label: 'Institution',
+      hint: 'Admin · details, policies, defaults',
+      icon: Landmark,
+      roles: ADMIN,
+    },
+    {
+      to: '/admin/system',
+      label: 'System',
+      hint: 'Admin · health, backups, maintenance',
+      icon: Server,
+      roles: IA,
+    },
+  ];
+
 /** Extra palette entries that are not rail sections. */
 const PALETTE_EXTRAS = [{ to: '/settings', label: 'Appearance', hint: 'Settings', icon: Palette }];
 
 /** The sections this person can use right now, already split for the rail. */
 export function useNavigation() {
-  const { hasRole } = useAuth();
-  const key = SITE_MAP.map((s) =>
-    (s.live === true ? s.roles : s.live || []).some(hasRole) ? 1 : 0,
-  ).join('');
+  const { hasRole, state } = useAuth();
+  const access = state.status === 'authenticated' ? state.me.access : null;
+  const key =
+    SITE_MAP.map((s) =>
+      (s.live === true ? s.roles : s.live || []).some(hasRole) &&
+      (!s.enabled || !access || s.enabled(access))
+        ? 1
+        : 0,
+    ).join('') + ADMIN_PAGES.map((p) => (p.roles.some(hasRole) ? 1 : 0)).join('');
   return useMemo(() => {
     const mine = SITE_MAP.filter((_, i) => key[i] === '1');
+    const admin = ADMIN_PAGES.filter((_, i) => key[SITE_MAP.length + i] === '1');
     return {
       main: mine.filter((s) => s.place === 'main'),
       meta: mine.filter((s) => s.place === 'meta'),
-      pages: [...mine.filter((s) => s.to !== '/settings'), ...PALETTE_EXTRAS],
+      pages: [...mine.filter((s) => s.to !== '/settings'), ...admin, ...PALETTE_EXTRAS],
     };
   }, [key]);
 }

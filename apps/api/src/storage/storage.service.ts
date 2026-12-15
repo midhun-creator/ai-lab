@@ -44,6 +44,21 @@ export class StorageService {
     if (!res.ok && res.status !== 404) throw this.failure('delete', res);
   }
 
+  /** Admin health check: true when the bucket answers with these credentials. */
+  async ping(): Promise<{ ok: boolean; status: number }> {
+    const res = await this.send('GET', '.ailab-health-check');
+    return { ok: res.ok || res.status === 404, status: res.status };
+  }
+
+  /** Public facts about the configuration (never the keys). */
+  describe() {
+    return {
+      bucket: this.bucket,
+      endpoint: `${this.endpoint.protocol}//${this.endpoint.host}`,
+      forcePathStyle: this.pathStyle,
+    };
+  }
+
   private failure(action: string, res: Response) {
     return new AppError(
       ErrorCode.SERVICE_UNAVAILABLE,

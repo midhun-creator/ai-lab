@@ -10,11 +10,12 @@ import {
   Post,
   Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import {
+  AttendanceExportQuerySchema,
   CreateAnnouncementSchema,
   CreateClassSchema,
-  EnrolSchema,
   MoveActivitySchema,
   ReorderSchema,
   CreateExperimentSchema,
@@ -38,12 +39,15 @@ import { AppError } from '../common/app-error.js';
 import { CurrentUser, ReqMeta, type RequestMeta } from '../common/decorators.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import type { Principal } from '../iam/principal.js';
+import { AttendanceExportService } from './attendance-export.service.js';
 import { AttendanceService } from './attendance.service.js';
 import { ClassManageService } from './class-manage.service.js';
 import { ContentService } from './content.service.js';
 import { WorkspaceService } from './workspace.service.js';
 
 const uuid = new ParseUUIDPipe({ version: '7' });
+const enrolmentIsAdmin = () =>
+  AppError.forbidden('Enrolment is managed by your department. Ask your HOD or coordinator.');
 type Out<T extends z.ZodType> = z.output<T>;
 
 function teacher(p: Principal) {
@@ -61,6 +65,7 @@ export class WorkspaceController {
     private readonly content: ContentService,
     private readonly attendance: AttendanceService,
     private readonly manage: ClassManageService,
+    private readonly attendanceExport: AttendanceExportService,
   ) {}
 
   @Get('overview')
@@ -228,6 +233,32 @@ export class WorkspaceController {
     return this.attendance.createSession(teacher(p), id, body, meta);
   }
 
+  /** What an attendance export would hold: saved sessions, ones left out, students. */
+  @Get('classes/:id/attendance/export/summary')
+  exportSummary(
+    @CurrentUser() p: Principal,
+    @Param('id', uuid) id: string,
+    @Query(new ZodPipe(AttendanceExportQuerySchema)) q: Out<typeof AttendanceExportQuerySchema>,
+  ) {
+    return this.attendanceExport.summary(teacher(p).userId, id, q);
+  }
+
+  /** Saved attendance for one session or a date range, as an Excel workbook. */
+  @Get('classes/:id/attendance/export')
+  async exportAttendance(
+    @CurrentUser() p: Principal,
+    @Param('id', uuid) id: string,
+    @Query(new ZodPipe(AttendanceExportQuerySchema)) q: Out<typeof AttendanceExportQuerySchema>,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    const { file, filename } = await this.attendanceExport.export(teacher(p), id, q, meta);
+    return new StreamableFile(file, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      length: file.length,
+      disposition: `attachment; filename="${filename}"`,
+    });
+  }
+
   @Get('sessions/:id')
   session(@CurrentUser() p: Principal, @Param('id', uuid) id: string) {
     return this.attendance.session(teacher(p).userId, p.institutionId, id);
@@ -275,33 +306,23 @@ export class WorkspaceController {
     return this.manage.update(teacher(p), id, body, meta);
   }
 
+  /**
+   * Enrolment belongs to the department (HOD) and the Main Admin (admin console), not to
+   * teachers. These routes stay so old clients get a clear refusal instead of a 404.
+   */
   @Get('classes/:id/candidates')
-  candidates(
-    @CurrentUser() p: Principal,
-    @Param('id', uuid) id: string,
-    @Query('q') q: string | undefined,
-  ) {
-    return this.manage.candidates(teacher(p).userId, id, (q ?? '').slice(0, 100));
+  candidates() {
+    throw enrolmentIsAdmin();
   }
 
   @Post('classes/:id/enrolments')
-  enrol(
-    @CurrentUser() p: Principal,
-    @Param('id', uuid) id: string,
-    @Body(new ZodPipe(EnrolSchema)) body: Out<typeof EnrolSchema>,
-    @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.manage.enrol(teacher(p), id, body, meta);
+  enrol() {
+    throw enrolmentIsAdmin();
   }
 
   @Delete('classes/:id/enrolments/:studentId')
-  unenrol(
-    @CurrentUser() p: Principal,
-    @Param('id', uuid) id: string,
-    @Param('studentId', uuid) studentId: string,
-    @ReqMeta() meta: RequestMeta,
-  ) {
-    return this.manage.unenrol(teacher(p), id, studentId, meta);
+  unenrol() {
+    throw enrolmentIsAdmin();
   }
 
   /* ───────────── Editing content ───────────── */
